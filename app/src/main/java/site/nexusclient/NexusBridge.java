@@ -61,7 +61,7 @@ public final class NexusBridge {
 
     @JavascriptInterface
     public void fetchText(String rawUrl, String requestId) {
-        if (requestId == null || requestId.length() > 80) return;
+        if (requestId == null || requestId.length() > 80 || rawUrl == null || rawUrl.length() > 2048) return;
         executor.execute(() -> {
             try {
                 byte[] bytes = requestBytes(rawUrl, MAX_TEXT_BYTES);
@@ -75,7 +75,8 @@ public final class NexusBridge {
 
     @JavascriptInterface
     public void downloadFile(String rawUrl, String relativePath, String expectedSha1, String requestId) {
-        if (requestId == null || requestId.length() > 80) return;
+        if (requestId == null || requestId.length() > 80 || rawUrl == null || rawUrl.length() > 2048
+                || relativePath == null || relativePath.length() > 512) return;
         executor.execute(() -> {
             File partial = null;
             try {
@@ -111,6 +112,10 @@ public final class NexusBridge {
                 sendResult(requestId, false, "", safeMessage(error));
             }
         });
+    }
+
+    public void shutdown() {
+        executor.shutdownNow();
     }
 
     @JavascriptInterface
@@ -165,7 +170,6 @@ public final class NexusBridge {
             if (total > MAX_DOWNLOAD_BYTES) {
                 throw new IllegalStateException("The requested file is larger than the allowed limit.");
             }
-            MessageDigest digest = MessageDigest.getInstance("SHA-1");
             long received = 0L;
             long lastUpdate = 0L;
             try (InputStream input = connection.getInputStream();
@@ -177,7 +181,6 @@ public final class NexusBridge {
                     if (received > MAX_DOWNLOAD_BYTES) {
                         throw new IllegalStateException("The download exceeded the allowed size limit.");
                     }
-                    digest.update(buffer, 0, read);
                     output.write(buffer, 0, read);
                     long now = System.currentTimeMillis();
                     if (now - lastUpdate >= 250L) {

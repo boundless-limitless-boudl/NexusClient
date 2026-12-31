@@ -47,7 +47,9 @@ public final class NexusBridge {
             "meta.quiltmc.org",
             "maven.quiltmc.org",
             "maven.minecraftforge.net",
-            "maven.neoforged.net"
+            "maven.neoforged.net",
+            "github.com",
+            "release-assets.githubusercontent.com"
     ));
 
     private final Context context;
@@ -119,6 +121,66 @@ public final class NexusBridge {
     }
 
     @JavascriptInterface
+    public void downloadRuntime(String requestId) {
+        if (requestId == null || requestId.length() > 80) return;
+        executor.execute(() -> {
+            File archive = null;
+            File staging = null;
+            try {
+                if (android.os.Build.VERSION.SDK_INT < 29) {
+                    throw new IllegalStateException("This Java 21 Android runtime requires Android 10 or newer.");
+                }
+                String abi = android.os.Build.SUPPORTED_ABIS.length == 0 ? "" : android.os.Build.SUPPORTED_ABIS[0];
+                if (!"arm64-v8a".equals(abi)) {
+                    throw new IllegalStateException("The first runtime release supports arm64-v8a only. Detected: " + abi);
+                }
+                File root = new File(context.getFilesDir(), "nexusclient");
+                File runtimeDir = new File(root, "runtimes");
+                if (!runtimeDir.exists() && !runtimeDir.mkdirs()) {
+                    throw new IllegalStateException("Could not create runtime storage.");
+                }
+                archive = new File(runtimeDir, "jre21-android-arm64.tar.xz.part");
+                if (archive.exists()) archive.delete();
+                downloadTo("https://github.com/Unxkki/nlauncher-jre-android/releases/download/jre21-21.0.12.8-nl1/jre21-android-arm64.tar.xz", archive, requestId);
+                String actual = sha256Of(archive);
+                String expected = "60f96068aa26f8d36241de8ff82b13484ee3a4c2033bda6aa1a0008fef7ff869";
+                if (!expected.equalsIgnoreCase(actual)) {
+                    throw new IllegalStateException("Java runtime SHA-256 verification failed. The archive was rejected.");
+                }
+                staging = new File(runtimeDir, ".jre21-staging");
+                deleteTree(staging);
+                if (!staging.mkdirs()) throw new IllegalStateException("Could not prepare runtime extraction.");
+                extractRuntimeArchive(archive, staging);
+                File image = new File(staging, "jre-21");
+                File java = new File(image, "bin/java");
+                File jvm = new File(image, "lib/server/libjvm.so");
+                if (!java.isFile() || !jvm.isFile()) {
+                    throw new IllegalStateException("The downloaded archive is missing the Java launcher or HotSpot VM.");
+                }
+                java.setExecutable(true, false);
+                File destination = new File(runtimeDir, "current");
+                File backup = new File(runtimeDir, ".previous");
+                deleteTree(backup);
+                if (destination.exists() && !destination.renameTo(backup)) {
+                    throw new IllegalStateException("Could not preserve the previous Java runtime.");
+                }
+                if (!image.renameTo(destination)) {
+                    if (backup.exists()) backup.renameTo(destination);
+                    throw new IllegalStateException("Could not activate the downloaded Java runtime.");
+                }
+                deleteTree(backup);
+                deleteTree(staging);
+                sendResult(requestId, true, destination.getAbsolutePath(), "");
+            } catch (Exception error) {
+                if (staging != null) deleteTree(staging);
+                sendResult(requestId, false, "", safeMessage(error));
+            } finally {
+                if (archive != null && archive.exists()) archive.delete();
+            }
+        });
+    }
+
+    @JavascriptInterface
     public String getRuntimeStatus() {
         File root = new File(new File(context.getFilesDir(), "nexusclient"), "runtimes/current");
         File java = new File(root, "bin/java");
@@ -128,11 +190,89 @@ public final class NexusBridge {
         try {
             result.put("ready", ready);
             result.put("runtime", ready ? "current" : JSONObject.NULL);
-            result.put("message", ready ? "Android Java runtime detected." : "No Android Java runtime is installed.");
+            result.put("message", ready ? "Android Java 21 runtime detected." : "No Android Java runtime is installed.");
+            result.put("abi", android.os.Build.SUPPORTED_ABIS.length == 0 ? "unknown" : android.os.Build.SUPPORTED_ABIS[0]);
+            result.put("api", android.os.Build.VERSION.SDK_INT);
+            result.put("version", ready ? "21.0.12" : JSONObject.NULL);
         } catch (Exception ignored) {
             return "{\"ready\":false,\"message\":\"Runtime status unavailable.\"}";
         }
         return result.toString();
+    }
+
+    private void extractRuntimeArchive(File archive, File destination) throws Exception {
+        String rootPath = destination.getCanonicalPath() + File.separator;
+        long expanded = 0L;
+        try (InputStream file = new java.io.FileInputStream(archive);
+             org.tukaani.xz.XZInputStream xz = new org.tukaani.xz.XZInputStream(file);
+             org.apache.commons.compress.archivers.tar.TarArchiveInputStream tar =
+                     new org.apache.commons.compress.archivers.tar.TarArchiveInputStream(xz)) {
+            org.apache.commons.compress.archivers.tar.TarArchiveEntry entry;
+            byte[] buffer = new byte[65536];
+            while ((entry = tar.getNextTarEntry()) != null) {
+                String name = entry.getName();
+                if (name == null || name.isEmpty() || name.startsWith("/") || name.contains("\\\\")) {
+                    throw new SecurityException("The runtime archive contains an invalid path.");
+                }
+                File target = new File(destination, name).getCanonicalFile();
+                if (!target.getPath().startsWith(rootPath)) {
+                    throw new SecurityException("The runtime archive attempted to write outside its folder.");
+                }
+                if (entry.isDirectory()) {
+                    if (!target.exists() && !target.mkdirs()) throw new IllegalStateException("Could not create runtime directory.");
+                    continue;
+                }
+                File parent = target.getParentFile();
+                if (parent == null || (!parent.exists() && !parent.mkdirs())) {
+                    throw new IllegalStateException("Could not create runtime file directory.");
+                }
+                if (entry.isSymbolicLink()) {
+                    String link = entry.getLinkName();
+                    File linkTarget = new File(parent, link).getCanonicalFile();
+                    if (!linkTarget.getPath().startsWith(rootPath)) throw new SecurityException("Unsafe runtime symbolic link.");
+                    android.system.Os.symlink(link, target.getAbsolutePath());
+                    continue;
+                }
+                if (entry.isLink()) {
+                    String link = entry.getLinkName();
+                    File linkTarget = new File(destination, link).getCanonicalFile();
+                    if (!linkTarget.getPath().startsWith(rootPath) || !linkTarget.isFile()) {
+                        throw new SecurityException("Unsafe or unresolved runtime hard link.");
+                    }
+                    android.system.Os.link(linkTarget.getAbsolutePath(), target.getAbsolutePath());
+                    continue;
+                }
+                if (!entry.isFile()) continue;
+                expanded += entry.getSize();
+                if (expanded > 1024L * 1024L * 1024L) throw new IllegalStateException("Runtime archive exceeded the extraction size limit.");
+                try (FileOutputStream output = new FileOutputStream(target, false)) {
+                    int read;
+                    while ((read = tar.read(buffer)) != -1) output.write(buffer, 0, read);
+                    output.getFD().sync();
+                }
+                if ((entry.getMode() & 0111) != 0) target.setExecutable(true, false);
+            }
+        }
+    }
+
+    private String sha256Of(File file) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream input = new java.io.FileInputStream(file)) {
+            byte[] buffer = new byte[65536];
+            int read;
+            while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+        }
+        byte[] hash = digest.digest();
+        StringBuilder text = new StringBuilder(hash.length * 2);
+        for (byte value : hash) text.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+        return text.toString();
+    }
+
+    private void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) deleteTree(child);
+        file.delete();
     }
 
     private byte[] requestBytes(String rawUrl, int limit) throws Exception {

@@ -30,7 +30,7 @@
     document.getElementById("quick-account-name").textContent = name;
     document.getElementById("sidebar-account-type").textContent = provider + " Account";
     document.querySelectorAll("[data-profile]").forEach((item) => item.classList.remove("selected"));
-    showToast("Preview profile selected: " + name + ". Real sign-in will be connected to the engine later.");
+    showToast("Selected local profile: " + name + ".");
   }
 
   function showDialogView(view) {
@@ -117,13 +117,13 @@
       document.getElementById("version-description").textContent = version === "1.21.4" ? "The latest version" : "Selected version · not installed";
       document.querySelectorAll("[data-version]").forEach((item) => item.classList.toggle("selected", item === button));
       closeDropdowns();
-      showToast("Selected version " + version + " in the UI preview.");
+      showToast("Selected Minecraft version " + version + ".");
     });
   });
 
   document.querySelectorAll("[name='runtime']").forEach((radio) => {
     radio.addEventListener("change", () => {
-      if (radio.checked) showToast("Runtime preference set to " + (radio.value === "rust" ? "Rust Native" : "JVM Java") + " in this preview.");
+      if (radio.checked) showToast("Runtime preference set to " + (radio.value === "rust" ? "Rust Native" : "JVM Java") + ".");
     });
   });
 
@@ -203,12 +203,12 @@
       if (document.getElementById("background-motion").checked) video.play().catch(() => {});
     } else if (video) { video.pause(); video.remove(); }
     document.getElementById("background-name").textContent = file.name + (isVideo ? " · video preview" : " · image preview");
-    showToast("Background preview applied. The file is not stored permanently in this prototype.");
+    showToast("Background applied for this session. Persistent media storage is not available yet.");
   }
   document.getElementById("background-audio").addEventListener("change", (event) => { const video = document.getElementById("custom-background-video"); if (video) video.muted = !event.target.checked; });
   document.getElementById("background-motion").addEventListener("change", (event) => { const video = document.getElementById("custom-background-video"); if (video) { if (event.target.checked) video.play().catch(() => {}); else video.pause(); } });
   document.getElementById("clear-background").addEventListener("click", () => { if (backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl); backgroundObjectUrl = ""; const video = document.getElementById("custom-background-video"); if (video) video.remove(); document.body.style.backgroundImage = ""; document.getElementById("background-file").value = ""; document.getElementById("background-video").value = ""; document.getElementById("background-name").textContent = "No custom background selected"; showToast("Custom background reset."); });
-  document.getElementById("settings-reset").addEventListener("click", () => { document.querySelectorAll("#settings-page input, #settings-page select, #settings-page textarea").forEach((node) => { if (node.type === "file") node.value = ""; else if (node.type === "checkbox") node.checked = node.id === "confirm-delete" || node.id === "check-updates" || node.id === "background-motion"; else if (node.id === "launcher-theme") node.value = "dark"; else if (node.id === "java-runtime" || node.id === "launcher-language" || node.id === "game-resolution") node.selectedIndex = 0; else node.value = ""; }); try { Object.keys(localStorage).filter((key) => key.startsWith("nexus.settings.")).forEach((key) => localStorage.removeItem(key)); } catch (_) {} applyTheme("dark"); document.getElementById("background-name").textContent = "No custom background selected"; showToast("Settings reset to preview defaults."); });
+  document.getElementById("settings-reset").addEventListener("click", () => { document.querySelectorAll("#settings-page input, #settings-page select, #settings-page textarea").forEach((node) => { if (node.type === "file") node.value = ""; else if (node.type === "checkbox") node.checked = node.id === "confirm-delete" || node.id === "check-updates" || node.id === "background-motion"; else if (node.id === "launcher-theme") node.value = "dark"; else if (node.id === "java-runtime" || node.id === "launcher-language" || node.id === "game-resolution") node.selectedIndex = 0; else node.value = ""; }); try { Object.keys(localStorage).filter((key) => key.startsWith("nexus.settings.")).forEach((key) => localStorage.removeItem(key)); } catch (_) {} applyTheme("dark"); document.getElementById("background-name").textContent = "No custom background selected"; showToast("Settings reset to defaults."); });
 
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeDropdowns();

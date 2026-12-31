@@ -121,52 +121,78 @@ public final class NexusBridge {
     }
 
     @JavascriptInterface
-    public void downloadRuntime(String requestId) {
-        if (requestId == null || requestId.length() > 80) return;
+    public void downloadRuntime(String version, String requestId) {
+        if (requestId == null || requestId.length() > 80 || version == null
+                || !version.matches("8|17|21|25")) return;
         executor.execute(() -> {
             File archive = null;
             File staging = null;
             try {
-                if (android.os.Build.VERSION.SDK_INT < 29) {
-                    throw new IllegalStateException("This Java 21 Android runtime requires Android 10 or newer.");
-                }
-                String abi = android.os.Build.SUPPORTED_ABIS.length == 0 ? "" : android.os.Build.SUPPORTED_ABIS[0];
-                if (!"arm64-v8a".equals(abi)) {
-                    throw new IllegalStateException("The first runtime release supports arm64-v8a only. Detected: " + abi);
+                String abi = runtimeArchitecture();
+                if (abi == null) {
+                    throw new IllegalStateException("No compatible Android runtime architecture was found.");
                 }
                 File root = new File(context.getFilesDir(), "nexusclient");
                 File runtimeDir = new File(root, "runtimes");
                 if (!runtimeDir.exists() && !runtimeDir.mkdirs()) {
                     throw new IllegalStateException("Could not create runtime storage.");
                 }
-                archive = new File(runtimeDir, "jre21-android-arm64.tar.xz.part");
-                if (archive.exists()) archive.delete();
-                downloadTo("https://github.com/Unxkki/nlauncher-jre-android/releases/download/jre21-21.0.12.8-nl1/jre21-android-arm64.tar.xz", archive, requestId);
-                String actual = sha256Of(archive);
-                String expected = "60f96068aa26f8d36241de8ff82b13484ee3a4c2033bda6aa1a0008fef7ff869";
-                if (!expected.equalsIgnoreCase(actual)) {
-                    throw new IllegalStateException("Java runtime SHA-256 verification failed. The archive was rejected.");
+                File destination = new File(runtimeDir, "java-" + version + "-" + abi);
+                File existingJava = new File(destination, "bin/java");
+                if (existingJava.isFile() && findJvmLibrary(destination) != null) {
+                    sendResult(requestId, true, destination.getAbsolutePath(), "");
+                    return;
                 }
-                staging = new File(runtimeDir, ".jre21-staging");
+
+                String releaseUrl = "https://api.github.com/repos/Project-crafting/openjdk-android-hostcraft/releases/latest";
+                JSONObject release = new JSONObject(new String(
+                        requestBytes(releaseUrl, MAX_TEXT_BYTES),
+                        java.nio.charset.StandardCharsets.UTF_8));
+                org.json.JSONArray assets = release.optJSONArray("assets");
+                if (assets == null) throw new IllegalStateException("Runtime release metadata has no assets.");
+                String assetName = "jre-" + version + "-" + abi + ".tar.xz";
+                String downloadUrl = null;
+                String expectedDigest = null;
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject asset = assets.optJSONObject(i);
+                    if (asset == null || !assetName.equals(asset.optString("name"))) continue;
+                    downloadUrl = asset.optString("browser_download_url", null);
+                    expectedDigest = asset.optString("digest", null);
+                    break;
+                }
+                if (downloadUrl == null || expectedDigest == null || !expectedDigest.matches("(?i)sha256:[0-9a-f]{64}")) {
+                    throw new IllegalStateException("Java " + version + " is not published for " + abi + ".");
+                }
+
+                archive = new File(runtimeDir, "." + assetName + ".part");
+                if (archive.exists()) archive.delete();
+                downloadTo(downloadUrl, archive, requestId);
+                String actual = sha256Of(archive);
+                String expected = expectedDigest.substring("sha256:".length());
+                if (!expected.equalsIgnoreCase(actual)) {
+                    throw new IllegalStateException("Java " + version + " SHA-256 verification failed. The archive was rejected.");
+                }
+
+                staging = new File(runtimeDir, ".staging-" + version + "-" + abi);
                 deleteTree(staging);
                 if (!staging.mkdirs()) throw new IllegalStateException("Could not prepare runtime extraction.");
                 extractRuntimeArchive(archive, staging);
-                File image = new File(staging, "jre-21");
-                File java = new File(image, "bin/java");
-                File jvm = new File(image, "lib/server/libjvm.so");
-                if (!java.isFile() || !jvm.isFile()) {
-                    throw new IllegalStateException("The downloaded archive is missing the Java launcher or HotSpot VM.");
+                File image = new File(staging, "java-" + version + "-openjdk");
+                File javaExecutable = new File(image, "bin/java");
+                File jvmLibrary = findJvmLibrary(image);
+                if (!javaExecutable.isFile() || jvmLibrary == null) {
+                    throw new IllegalStateException("The Java " + version + " archive is missing its launcher or HotSpot VM.");
                 }
-                java.setExecutable(true, false);
-                File destination = new File(runtimeDir, "current");
-                File backup = new File(runtimeDir, ".previous");
+                javaExecutable.setExecutable(true, false);
+
+                File backup = new File(runtimeDir, ".previous-" + version + "-" + abi);
                 deleteTree(backup);
                 if (destination.exists() && !destination.renameTo(backup)) {
                     throw new IllegalStateException("Could not preserve the previous Java runtime.");
                 }
                 if (!image.renameTo(destination)) {
                     if (backup.exists()) backup.renameTo(destination);
-                    throw new IllegalStateException("Could not activate the downloaded Java runtime.");
+                    throw new IllegalStateException("Could not activate Java " + version + ".");
                 }
                 deleteTree(backup);
                 deleteTree(staging);
@@ -180,28 +206,64 @@ public final class NexusBridge {
         });
     }
 
+    private String runtimeArchitecture() {
+        String[] abis = android.os.Process.is64Bit()
+                ? android.os.Build.SUPPORTED_64_BIT_ABIS
+                : android.os.Build.SUPPORTED_32_BIT_ABIS;
+        if (abis == null || abis.length == 0) return null;
+        String abi = abis[0];
+        if ("arm64-v8a".equals(abi)) return "aarch64";
+        if ("armeabi-v7a".equals(abi) || "armeabi".equals(abi)) return "arm";
+        if ("x86".equals(abi)) return "x86";
+        if ("x86_64".equals(abi)) return "x86_64";
+        return null;
+    }
+
+    private File findJvmLibrary(File root) {
+        if (root == null || !root.exists()) return null;
+        File[] children = root.listFiles();
+        if (children == null) return null;
+        for (File child : children) {
+            if (child.isFile() && "libjvm.so".equals(child.getName())) return child;
+            if (child.isDirectory()) {
+                File found = findJvmLibrary(child);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     @JavascriptInterface
     public String getRuntimeStatus() {
-        File root = new File(new File(context.getFilesDir(), "nexusclient"), "runtimes/current");
-        File java = new File(root, "bin/java");
-        File jvm = new File(root, "lib/server/libjvm.so");
-        boolean ready = java.isFile() && jvm.isFile();
+        String abi = runtimeArchitecture();
+        File runtimeDir = new File(new File(context.getFilesDir(), "nexusclient"), "runtimes");
+        org.json.JSONArray installed = new org.json.JSONArray();
+        if (abi != null) {
+            for (String version : new String[]{"8", "17", "21", "25"}) {
+                File root = new File(runtimeDir, "java-" + version + "-" + abi);
+                if (new File(root, "bin/java").isFile() && findJvmLibrary(root) != null) {
+                    installed.put(version);
+                }
+            }
+        }
         JSONObject result = new JSONObject();
         try {
-            result.put("ready", ready);
-            result.put("runtime", ready ? "current" : JSONObject.NULL);
-            result.put("message", ready ? "Android Java 21 runtime detected." : "No Android Java runtime is installed.");
-            result.put("abi", android.os.Build.SUPPORTED_ABIS.length == 0 ? "unknown" : android.os.Build.SUPPORTED_ABIS[0]);
+            result.put("ready", installed.length() > 0);
+            result.put("installed", installed);
+            result.put("abi", abi == null ? "unsupported" : abi);
+            result.put("process64Bit", android.os.Process.is64Bit());
             result.put("api", android.os.Build.VERSION.SDK_INT);
-            result.put("version", ready ? "21.0.12" : JSONObject.NULL);
+            result.put("message", installed.length() > 0
+                    ? "Installed Java runtimes: " + installed.toString()
+                    : "No Java runtime is installed for this device architecture.");
         } catch (Exception ignored) {
-            return "{\"ready\":false,\"message\":\"Runtime status unavailable.\"}";
+            return "{\"ready\":false,\"installed\":[],\"abi\":\"unknown\",\"message\":\"Runtime status unavailable.\"}";
         }
         return result.toString();
     }
 
     private void extractRuntimeArchive(File archive, File destination) throws Exception {
-        String rootPath = destination.getCanonicalPath() + File.separator;
+        String canonicalRoot = destination.getCanonicalPath();\n        String rootPath = canonicalRoot + File.separator;
         long expanded = 0L;
         try (InputStream file = new java.io.FileInputStream(archive);
              org.tukaani.xz.XZInputStream xz = new org.tukaani.xz.XZInputStream(file);
@@ -215,7 +277,7 @@ public final class NexusBridge {
                     throw new SecurityException("The runtime archive contains an invalid path.");
                 }
                 File target = new File(destination, name).getCanonicalFile();
-                if (!target.getPath().startsWith(rootPath)) {
+                if (!target.getPath().equals(canonicalRoot) && !target.getPath().startsWith(rootPath)) {
                     throw new SecurityException("The runtime archive attempted to write outside its folder.");
                 }
                 if (entry.isDirectory()) {

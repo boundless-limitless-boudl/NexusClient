@@ -1,0 +1,86 @@
+name: Nexus UI prototype checks
+
+on:
+  push:
+    branches:
+      - ui/nexus-glass-dashboard
+    paths:
+      - "ui-prototype/**"
+      - ".github/workflows/ui-prototype-check.yml"
+  pull_request:
+    paths:
+      - "ui-prototype/**"
+      - ".github/workflows/ui-prototype-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-ui:
+    name: Validate Nexus UI prototype
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate JavaScript syntax
+        run: node --check ui-prototype/app.js
+
+      - name: Validate HTML references and unique IDs
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          root = Path("ui-prototype")
+          source = (root / "index.html").read_text(encoding="utf-8")
+
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.ids = []
+                  self.local_refs = []
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if "id" in attrs:
+                      self.ids.append(attrs["id"])
+                  for key in ("src", "href"):
+                      value = attrs.get(key, "")
+                      if value and not value.startswith(("#", "http://", "https://", "data:")):
+                          self.local_refs.append(value)
+
+          audit = Audit()
+          audit.feed(source)
+          duplicates = sorted({item for item in audit.ids if audit.ids.count(item) > 1})
+          missing = [ref for ref in audit.local_refs if not (root / ref).is_file()]
+
+          if duplicates:
+              raise SystemExit(f"Duplicate HTML IDs: {duplicates}")
+          if missing:
+              raise SystemExit(f"Missing local assets: {missing}")
+          print(f"HTML audit passed: {len(audit.ids)} unique IDs, {len(audit.local_refs)} local references.")
+          PY
+
+      - name: Validate SVG assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          assets = sorted(Path("ui-prototype/assets").glob("*.svg"))
+          if not assets:
+              raise SystemExit("No SVG assets found.")
+          for asset in assets:
+              ElementTree.parse(asset)
+              print(f"Valid SVG: {asset}")
+          PY
+
+      - name: Check whitespace errors
+        run: git diff --check

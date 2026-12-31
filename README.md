@@ -1,22 +1,25 @@
 # NexusClient
 
-NexusClient is an independent Android Minecraft launcher project built on the OrityRust Launcher and Starling codebases. It has its own repository, project identity, and planned Nexus interface.
+NexusClient is an independent Android Minecraft launcher project.
 
-## Upstream attribution
+The project is being developed as its own application and codebase. It is not a fork, rebrand, or derivative of OrityRust Launcher or Starling.
 
-Based on OrityRust Launcher by Natzxdev (https://github.com/Natzxdev/OrityRust-Launcher)
-Based on Starling (https://github.com/starling-client/starling)
+## Architecture
 
-This project is unofficial and is not affiliated with Natzxdev, Starling, Mojang, or Microsoft. Minecraft is a trademark of Mojang AB.
+- **Android application:** Own Nexus Glass interface, navigation, account management, settings, downloads, and launcher workflows.
+- **Nexus Rust backend:** An independently developed Rust component responsible for game preparation, version and asset management, runtime integration, process lifecycle, and communication with the Android application.
+- **Minecraft execution:** The backend will integrate the appropriate Minecraft Java runtime and game files. Rust is the launcher backend/engine layer; this project does not claim that Mojang's Minecraft Java game code is rewritten in Rust.
+- **Accounts:** Planned support for Offline, Ely.by, and Microsoft authentication.
+- **Discord:** Planned optional Rich Presence and account/community integration.
 
-## Required notices
+## Project status
 
-Required Notice: Copyright (c) 2026 Natzxdev (https://github.com/Natzxdev) - OrityRust Launcher (https://github.com/Natzxdev/OrityRust-Launcher)
-Required Notice: OrityRust Launcher is based on Starling (https://github.com/starling-client/starling). Any fork, redistribution or derivative work must keep this notice and credit Natzxdev.
-Required Notice: Copyright The Starling contributors (https://github.com/starling-client/starling)
+The current `ui-prototype/` directory is a visual prototype only. Its controls are not yet connected to authentication, persistent storage, downloads, the Rust backend, or a working Minecraft launch flow.
 
-## License and distribution
+No OrityRust or Starling source code is included in this repository.
 
-The upstream LICENSE and NOTICE.md are retained. NexusClient modifications and distributions must comply with the PolyForm Shield 1.0.0 license and Starling Additional Terms included in LICENSE. In particular, the source for every released build must be publicly available without charge or sign-up, and the launcher, builds, updates, and features must remain free of ads, sponsorships, paywalls, and paid placement.
+## Licensing
 
-NexusClient is currently being initialized. No APK is available yet.
+A project license has not yet been selected. Until one is added, all rights are reserved by default. Do not redistribute or reuse this project's code without permission.
+
+Minecraft is a trademark of Mojang AB. NexusClient is an independent community project and is not affiliated with or endorsed by Mojang or Microsoft.

@@ -127,7 +127,9 @@
     }
     if (installedVersions.includes(version)) { refreshStatus(); return; }
 
+    const hadRuntimeBefore = runtimeReady;
     activeDownload = true;
+    overlay.hidden = false;
     downloadButton.disabled = true;
     if (settingsButton) settingsButton.disabled = true;
     statusNode.textContent = "Downloading and verifying Java " + version + "…";
@@ -141,7 +143,7 @@
       resolve: () => {
         activeDownload = false;
         progressNode.hidden = true;
-        showReadyPrompt = true;
+        showReadyPrompt = !hadRuntimeBefore;
         refreshStatus();
       },
       reject: (error) => {

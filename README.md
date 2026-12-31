@@ -1,8 +1,6 @@
 # NexusClient
 
-NexusClient is an independent Android Minecraft launcher project.
-
-The project is being developed as its own application and codebase. It is not a fork, rebrand, or derivative of OrityRust Launcher or Starling.
+NexusClient is an independent Android Minecraft launcher project, developed under its own project identity and codebase.
 
 ## Architecture
 
@@ -16,7 +14,7 @@ The project is being developed as its own application and codebase. It is not a 
 
 The current `ui-prototype/` directory is a visual prototype only. Its controls are not yet connected to authentication, persistent storage, downloads, the Rust backend, or a working Minecraft launch flow.
 
-No OrityRust or Starling source code is included in this repository.
+The repository currently contains no game engine or launcher backend implementation.
 
 ## Licensing
 

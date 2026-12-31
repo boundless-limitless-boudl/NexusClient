@@ -189,7 +189,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(255,255,255,
 .dialog-primary { min-height: 44px; margin-top: 6px; border: 1px solid rgba(255,255,255,.24); border-radius: 12px; background: linear-gradient(135deg, #f3f3f4, #bfc1c6); color: #151619; font-size: 13px; font-weight: 750; cursor: pointer; }
 .dialog-primary:hover { filter: brightness(1.08); }
 .dialog-back { border: 0; background: transparent; color: #c2c4ca; font-size: 12px; padding: 9px; cursor: pointer; }
-.prototype-warning { border-top: 1px solid rgba(255,255,255,.1); padding-top: 13px; margin: 18px 0 0; color: #989ba2; font-size: 10px; text-align: center; }
 [hidden] { display: none !important; }
 
 @media (max-width: 1280px) {

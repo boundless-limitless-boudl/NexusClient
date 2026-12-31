@@ -133,7 +133,7 @@
 
   document.getElementById("play-button").addEventListener("click", () => {
     const mode = document.querySelector("[name='runtime']:checked").value;
-    showToast("Play is not connected yet. Selected runtime: " + (mode === "rust" ? "Rust Native" : "JVM") + ". This is UI phase 1.");
+    showToast("The game engine is not ready to launch Minecraft yet. Selected mode: " + (mode === "rust" ? "Rust Native" : "JVM") + ".");
   });
 
   function openSettingsTab(tab) {
@@ -203,7 +203,7 @@
       video.muted = !document.getElementById("background-audio").checked;
       if (document.getElementById("background-motion").checked) video.play().catch(() => {});
     } else if (video) { video.pause(); video.remove(); }
-    document.getElementById("background-name").textContent = file.name + (isVideo ? " · video preview" : " · image preview");
+    document.getElementById("background-name").textContent = file.name + (isVideo ? " · video" : " · image");
     showToast("Background applied for this session. Persistent media storage is not available yet.");
   }
   document.getElementById("background-audio").addEventListener("change", (event) => { const video = document.getElementById("custom-background-video"); if (video) video.muted = !event.target.checked; });

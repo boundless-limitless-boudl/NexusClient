@@ -15,6 +15,7 @@
   const pending = new Map();
   let activeDownload = false;
   let runtimeReady = false;
+  let showReadyPrompt = false;
 
   const bridgeCallbacks = window.NexusNative || {};
   const previousResult = bridgeCallbacks.onRequestResult;
@@ -75,8 +76,8 @@
       downloadButton.hidden = true;
       continueButton.disabled = false;
       if (settingsState) settingsState.textContent = "Java 21 Android runtime installed · " + (info.abi || "unknown");
-      if (settingsButton) settingsButton.textContent = "Repair / reinstall Java 21";
-      overlay.hidden = false;
+      if (settingsButton) { settingsButton.textContent = "Java 21 installed"; settingsButton.disabled = true; }
+      overlay.hidden = !showReadyPrompt;
       return;
     }
 
@@ -127,6 +128,7 @@
       resolve: () => {
         activeDownload = false;
         progressNode.hidden = true;
+        showReadyPrompt = true;
         refreshStatus();
       },
       reject: (error) => {
@@ -150,7 +152,7 @@
   if (downloadButton) downloadButton.addEventListener("click", downloadRuntime);
   if (settingsButton) settingsButton.addEventListener("click", downloadRuntime);
   if (continueButton) continueButton.addEventListener("click", () => {
-    if (runtimeReady) overlay.hidden = true;
+    if (runtimeReady) { showReadyPrompt = false; overlay.hidden = true; }
   });
 
   refreshStatus();

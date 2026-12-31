@@ -156,7 +156,8 @@
         achievements: "Achievements view will be added in the next UI pass.",
         history: "Play history will be connected to real session data later.",
         about: "NexusClient · Android Minecraft launcher",
-        settings: "Settings opened."
+        settings: "Settings opened.",
+        downloads: "Opening Minecraft version browser."
       };
       if (page !== "profiler" && page !== "settings") showToast(labels[page]);
       else showToast("Profiler overview selected.");

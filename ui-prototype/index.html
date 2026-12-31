@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090a0d">
-  <meta name="description" content="NexusClient glass dashboard UI prototype.">
-  <title>NexusClient — Dashboard Preview</title>
+  <meta name="description" content="NexusClient Android Minecraft launcher.">
+  <title>NexusClient</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./installer.css">
 </head>
 <body>
   <div class="ambient ambient-one" aria-hidden="true"></div>
@@ -55,11 +56,15 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 1.5 1.1-1.5 2.6-1.8-.6a8.4 8.4 0 0 1-1.6.9l-.3 1.9h-3l-.3-1.9a8.4 8.4 0 0 1-1.6-.9l-1.8.6-1.5-2.6 1.4-1.1a7.8 7.8 0 0 1 0-1.9l-1.4-1.1 1.5-2.6 1.8.6a8.4 8.4 0 0 1 1.6-.9l.3-1.9h3l.3 1.9a8.4 8.4 0 0 1 1.6.9l1.8-.6 1.5 2.6-1.4 1.1a7.8 7.8 0 0 1 0 1.9Z"/></svg>
           <span>Settings</span>
         </button>
+        <button class="nav-btn" type="button" data-page="downloads">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>
+          <span>Download</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
         <div class="footer-title">Nexus- Launcher</div>
-        <div class="footer-version">v1.0.0 · UI Preview</div>
+        <div class="footer-version">v1.0.0</div>
         <div class="ready-state"><span class="ready-dot"></span> Ready to configure</div>
       </div>
     </aside>
@@ -72,12 +77,7 @@
           <p class="welcome-subtitle">Your Minecraft launcher, reimagined.</p>
         </div>
         <div class="header-controls">
-          <div class="window-controls" aria-label="Preview window controls">
-            <button type="button" data-toast="Window controls are decorative in this preview." aria-label="Minimize">−</button>
-            <button type="button" data-toast="Window controls are decorative in this preview." aria-label="Maximize"><span class="square-icon"></span></button>
-            <button type="button" data-toast="Window controls are decorative in this preview." aria-label="Close">×</button>
-          </div>
-          <button class="top-account glass-soft" type="button" data-open-accounts aria-label="Open account manager">
+              <button class="top-account glass-soft" type="button" data-open-accounts aria-label="Open account manager">
             <img class="avatar" src="./assets/nexus-avatar.svg" alt="">
             <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
           </button>
@@ -144,11 +144,11 @@
                 <span class="runtime-copy"><strong>JVM Runtime <em>Java</em></strong><small>Run with Java Virtual Machine.</small></span>
               </label>
             </div>
-            <div class="hero-note">Runtime selection is a design preview; game launch is not connected yet.</div>
+            <div class="hero-note">Game launch requires an Android Java runtime and the Nexus game engine.</div>
           </section>
 
           <div class="action-grid">
-            <button class="action-card glass" type="button" data-toast="Downloads manager will be connected in the next implementation stage.">
+            <button class="action-card glass" type="button" data-page="downloads">
               <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>
               <span><strong>Downloads</strong><small>Manage your downloads</small></span>
               <svg class="icon action-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -205,10 +205,39 @@
         </aside>
       </div>
 
+      <section class="downloads-page" id="downloads-page" hidden aria-label="Minecraft downloads">
+        <div class="installer-header">
+          <div><p class="eyebrow">MINECRAFT JAVA EDITION</p><h2>Download</h2><p>Select a Minecraft version, then choose a compatible loader.</p></div>
+          <button class="installer-refresh" id="refresh-versions" type="button">Refresh list</button>
+        </div>
+        <div class="installer-message" id="installer-message" hidden></div>
+        <section class="installer-panel" id="version-step">
+          <div class="installer-tools">
+            <input class="installer-search" id="version-search" type="search" placeholder="Search Minecraft version…" autocomplete="off">
+            <select class="installer-filter" id="version-filter" aria-label="Filter Minecraft versions">
+              <option value="release">Release</option><option value="snapshot">Snapshot</option><option value="old">Old versions</option><option value="all">All versions</option>
+            </select>
+          </div>
+          <div class="installer-meta"><span id="version-count">Loading versions…</span><span>Official Mojang manifest</span></div>
+          <div class="version-list" id="version-list"></div>
+        </section>
+        <section class="installer-panel" id="loader-step" hidden>
+          <div class="installer-step-heading"><button class="installer-back" id="back-to-versions" type="button">← Versions</button><div><h3 id="chosen-version-title">Choose loader</h3><p id="chosen-version-subtitle">Loader compatibility is checked online.</p></div></div>
+          <div class="loader-grid" id="loader-grid"></div>
+        </section>
+        <section class="installer-panel" id="install-step" hidden>
+          <div class="installer-step-heading"><button class="installer-back" id="back-to-loaders" type="button">← Loaders</button><div><h3>Prepare version files</h3><p>Review your selected Minecraft configuration.</p></div></div>
+          <div class="install-summary" id="install-summary"></div>
+          <p class="install-details" id="install-details"></p>
+          <button class="download-client-button" id="download-client-button" type="button">Download client JAR</button>
+          <div class="download-progress" id="download-progress" hidden><div class="download-progress-track"><div class="download-progress-bar" id="download-progress-bar"></div></div><span class="download-progress-text" id="download-progress-text">Preparing download…</span></div>
+          <div class="download-result" id="download-result" hidden></div>
+        </section>
+      </section>
+
       <section class="settings-page" id="settings-page" hidden aria-label="Launcher settings">
         <div class="settings-heading">
           <div><p class="eyebrow">NEXUS CONFIGURATION</p><h2>Settings</h2><p class="welcome-subtitle">Make NexusClient feel like yours.</p></div>
-          <span class="settings-version">UI PREVIEW</span>
         </div>
         <div class="settings-layout">
           <nav class="settings-nav glass" aria-label="Settings categories">
@@ -251,7 +280,7 @@
             </section>
           </div>
         </div>
-        <div class="settings-footer"><span id="settings-save-state">Changes are preview-only and are not connected to the game engine.</span><button id="settings-reset" type="button">Reset settings</button></div>
+        <div class="settings-footer"><span id="settings-save-state">Preferences are saved on this device. Engine-specific settings apply when the game engine is integrated.</span><button id="settings-reset" type="button">Reset settings</button></div>
       </section>
     </main>
   </div>
@@ -290,9 +319,21 @@
       <button class="dialog-primary" type="button" id="microsoft-continue">Continue</button>
       <button class="dialog-back" type="button" data-back-methods>Back to methods</button>
     </div>
-    <p class="prototype-warning">UI preview only · No provider authentication is performed here.</p>
   </dialog>
 
+  <section class="runtime-onboarding" id="runtime-onboarding" hidden aria-label="Java runtime setup">
+    <div class="runtime-onboarding-card">
+      <div class="runtime-onboarding-mark">N</div>
+      <p class="eyebrow">FIRST-TIME SETUP</p>
+      <h2>Java Runtime Required</h2>
+      <p>Minecraft Java Edition needs an Android-compatible Java runtime. Desktop Java installers are not compatible with Android, so NexusClient checks for the correct runtime before game launch.</p>
+      <div class="runtime-onboarding-status" id="runtime-onboarding-status">Checking runtime…</div>
+      <p class="runtime-onboarding-note" id="runtime-onboarding-note">Runtime status is being checked.</p>
+      <button class="runtime-onboarding-continue" id="runtime-onboarding-continue" type="button">Continue to NexusClient</button>
+    </div>
+  </section>
+
   <script src="./app.js"></script>
+  <script src="./installer.js"></script>
 </body>
 </html>

@@ -63,3 +63,13 @@
   .loader-card { min-height:136px; padding:12px; }
   .loader-name { font-size:14px; }
 }
+
+
+.runtime-download-progress { margin: 14px 0 4px; }
+.runtime-download-progress[hidden] { display:none; }
+.runtime-download-track { height:7px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.1); }
+.runtime-download-track i { display:block; width:0; height:100%; border-radius:inherit; background:#e9edf4; transition:width .18s ease; }
+.runtime-download-label { display:block; margin-top:7px; color:#b8bdc7; font-size:11px; font-variant-numeric:tabular-nums; }
+.runtime-onboarding-continue:disabled, .runtime-settings-download:disabled { opacity:.45; cursor:not-allowed; }
+.runtime-settings-download { margin-top:8px; padding:9px 13px; border:1px solid rgba(255,255,255,.16); border-radius:9px; background:rgba(255,255,255,.07); color:inherit; font-size:11px; font-weight:800; cursor:pointer; }
+.runtime-onboarding-continue + .runtime-onboarding-continue { background:rgba(255,255,255,.1); color:#f1f2f5; border:1px solid rgba(255,255,255,.15); }

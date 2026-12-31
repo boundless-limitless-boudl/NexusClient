@@ -1,6 +1,6 @@
 # NexusClient UI Prototype
 
-This folder contains the first independent visual prototype for the NexusClient Android launcher.
+This folder contains the first independently authored visual prototype for the NexusClient Android launcher.
 
 ## Open the preview
 
@@ -20,5 +20,3 @@ Open `index.html` in a modern browser. No package manager or external dependenci
 ## Scope and limitations
 
 This is a visual prototype. Preview interactions do not authenticate accounts, download game files, persist settings, collect real playtime, communicate with a Rust backend, or launch Minecraft. The profiler values are sample data.
-
-The UI is independently authored for NexusClient. It does not import OrityRust Launcher or Starling source code.

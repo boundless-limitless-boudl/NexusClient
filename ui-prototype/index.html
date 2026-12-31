@@ -18,7 +18,7 @@
       <div class="brand-row">
         <a class="brand" href="#" aria-label="Nexus home">
           <span class="brand-symbol">N</span>
-          <span class="brand-name">Nexus-</span>
+          <span class="brand-name">NexusClient</span>
         </a>
       </div>
 
@@ -63,7 +63,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="footer-title">Nexus- Launcher</div>
+        <div class="footer-title">NexusClient Launcher</div>
         <div class="footer-version">v1.0.0</div>
         <div class="ready-state"><span class="ready-dot"></span> Ready to configure</div>
       </div>
@@ -95,7 +95,7 @@
             <span class="quick-divider" aria-hidden="true"></span>
             <button class="quick-item version-item" type="button" id="version-trigger" aria-haspopup="true" aria-expanded="false">
               <img class="grass-icon" src="./assets/grass-block.svg" alt="">
-              <span class="quick-copy"><small>Active Version</small><strong id="active-version">Minecraft 1.21.4</strong></span>
+              <span class="quick-copy"><small>Active Version</small><strong id="active-version">No instance selected</strong></span>
               <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             </button>
             <div class="dropdown profile-dropdown" id="profile-dropdown" hidden>
@@ -109,7 +109,7 @@
             </div>
             <div class="dropdown version-dropdown" id="version-dropdown" hidden>
               <div class="dropdown-heading">Choose game version</div>
-              <button type="button" class="dropdown-option selected" data-version="1.21.4"><img src="./assets/grass-block.svg" alt=""><span><strong>1.21.4</strong><small>Latest installed</small></span><span class="checkmark">✓</span></button>
+              <button type="button" class="dropdown-option selected" data-version="1.21.4"><img src="./assets/grass-block.svg" alt=""><span><strong>1.21.4</strong><small>Not installed in this launcher yet</small></span><span class="checkmark">✓</span></button>
               <button type="button" class="dropdown-option" data-version="1.20.4"><img src="./assets/grass-block.svg" alt=""><span><strong>1.20.4</strong><small>Not installed</small></span></button>
               <button type="button" class="dropdown-option" data-version="1.19.4"><img src="./assets/grass-block.svg" alt=""><span><strong>1.19.4</strong><small>Not installed</small></span></button>
             </div>
@@ -122,7 +122,7 @@
               <img class="hero-grass" src="./assets/grass-block.svg" alt="">
               <div class="hero-version-copy">
                 <span class="section-kicker">Minecraft Version</span>
-                <strong id="hero-version">1.21.4</strong>
+                <strong id="hero-version">—</strong>
                 <span class="muted-copy" id="version-description">The latest version</span>
               </div>
               <button class="play-button" id="play-button" type="button">
@@ -178,21 +178,21 @@
           <section class="metric-playtime">
             <div class="metric-copy">
               <span class="metric-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Total Playtime</span>
-              <strong>124h 37m</strong>
-              <span class="trend">↗ +12%</span>
+              <strong>0h 0m</strong>
+              <span class="trend">No sessions yet</span>
             </div>
             <div class="donut-chart" role="img" aria-label="Sample playtime distribution chart"><span></span></div>
           </section>
 
           <button class="most-used-card" type="button" data-toast="Instance details will be available when instance management is connected.">
             <img src="./assets/grass-block.svg" alt="">
-            <span><small>Most Used Instance</small><strong>1.21.4</strong><small>42h 12m (34%)</small></span>
+            <span><small>Most Used Instance</small><strong>No instance</strong><small>Install a version to get started</small></span>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>
 
           <section class="sessions-metric">
             <svg class="metric-large-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
-            <div class="sessions-copy"><small>Play Sessions</small><strong>37 times</strong><span class="trend">↗ +5%</span></div>
+            <div class="sessions-copy"><small>Play Sessions</small><strong>0 times</strong><span class="trend">No sessions yet</span></div>
             <div class="mini-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           </section>
 
@@ -201,7 +201,7 @@
             <div class="usage-row"><span>JVM</span><span class="usage-track"><i style="width:68%"></i></span><strong>68%</strong></div>
             <div class="usage-row"><span>Rust</span><span class="usage-track rust-track"><i style="width:32%"></i></span><strong>32%</strong></div>
           </section>
-          <div class="sample-label">Illustrative sample data</div>
+          <div class="sample-label">Activity will appear here after playing.</div>
         </aside>
       </div>
 
@@ -249,7 +249,7 @@
           </nav>
           <div class="settings-content glass">
             <section class="settings-panel" data-settings-panel="layout">
-              <div class="panel-heading"><div><span class="section-kicker">CONTROLS</span><h3>Layout Control</h3><p>Configure your in-game touch controls.</p></div><span class="coming-soon">COMING LATER</span></div>
+              <div class="panel-heading"><div><span class="section-kicker">CONTROLS</span><h3>Layout Control</h3><p>Configure your in-game touch controls.</p></div><span class="coming-soon">PLANNED</span></div>
               <div class="empty-settings"><div class="empty-symbol">⌗</div><strong>Touch controls are coming later</strong><p>Button positions, size, opacity and custom control layouts will live here.</p></div>
             </section>
             <section class="settings-panel" data-settings-panel="display" hidden>
@@ -269,6 +269,7 @@
             <section class="settings-panel" data-settings-panel="java" hidden>
               <div class="panel-heading"><div><span class="section-kicker">RUNTIME</span><h3>Java</h3><p>Configure the Java environment used by Minecraft.</p></div></div>
               <div class="setting-row"><div><strong>Java runtime</strong><small>Select the runtime version for the active instance.</small></div><select id="java-runtime" class="settings-select"><option value="auto">Automatic</option><option value="8">Java 8</option><option value="17">Java 17</option><option value="21">Java 21</option></select></div>
+              <div class="setting-block"><div><strong>Android runtime status</strong><small>Only an Android-compatible Java runtime can run Minecraft on this device.</small></div><p id="java-runtime-state" class="settings-note">Runtime status has not been checked.</p></div>
               <div class="setting-block"><div><strong>JVM Arguments</strong><small>Custom arguments passed to the Java Virtual Machine. Leave empty to use runtime defaults.</small></div><textarea id="jvm-arguments" class="jvm-editor" rows="5" spellcheck="false" placeholder="Leave empty to use default runtime arguments..."></textarea><p class="settings-note">No custom arguments are added by default.</p></div>
             </section>
             <section class="settings-panel" data-settings-panel="extra" hidden>
@@ -309,14 +310,14 @@
       <input id="elyby-user" name="elyby-user" autocomplete="username" placeholder="Username or email" required>
       <label for="elyby-password">Password</label>
       <input id="elyby-password" name="elyby-password" type="password" autocomplete="current-password" placeholder="Password" required>
-      <p class="form-hint">This preview does not send or store your credentials.</p>
-      <button class="dialog-primary" type="submit">Continue with Ely.by</button>
+      <p class="form-hint">Ely.by sign-in is not available in this build. Do not enter your password here.</p>
+      <button class="dialog-primary" type="button" disabled>Currently unavailable</button>
       <button class="dialog-back" type="button" data-back-methods>Back to methods</button>
     </form>
     <div class="auth-form microsoft-panel" id="microsoft-form" hidden>
-      <p>Microsoft sign-in will use the secure device-code flow in the Rust engine.</p>
-      <p class="form-hint">Authentication is not connected in this UI prototype. Never enter your Microsoft password into this preview.</p>
-      <button class="dialog-primary" type="button" id="microsoft-continue">Continue</button>
+      <p>Microsoft sign-in will use the secure device-code flow after the authentication module is integrated.</p>
+      <p class="form-hint">Sign-in is not available in this build. Never enter your Microsoft password into an unsupported screen.</p>
+      <button class="dialog-primary" type="button" id="microsoft-continue" disabled>Currently unavailable</button>
       <button class="dialog-back" type="button" data-back-methods>Back to methods</button>
     </div>
   </dialog>

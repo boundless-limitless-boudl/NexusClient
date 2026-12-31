@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         webView.setWebViewClient(new WebViewClient());
+        webView.addJavascriptInterface(new NexusBridge(this, webView), "NexusBridge");
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
         webView.loadUrl("file:///android_asset/ui-prototype/index.html");

@@ -50,10 +50,11 @@
     progressNode.hidden = false;
     if (total > 0) {
       const percent = Math.max(0, Math.min(100, received / total * 100));
+      progressBar.classList.remove("runtime-indeterminate");
       progressBar.style.width = percent.toFixed(1) + "%";
       progressLabel.textContent = Math.floor(percent) + "% · " + formatBytes(received) + " / " + formatBytes(total);
     } else {
-      progressBar.style.width = "indeterminate";
+      progressBar.style.width = "100%"; progressBar.classList.add("runtime-indeterminate");
       progressLabel.textContent = formatBytes(received) + " downloaded";
     }
   }

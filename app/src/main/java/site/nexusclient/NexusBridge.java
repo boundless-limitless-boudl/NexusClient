@@ -49,6 +49,7 @@ public final class NexusBridge {
             "maven.minecraftforge.net",
             "maven.neoforged.net",
             "github.com",
+            "api.github.com",
             "release-assets.githubusercontent.com"
     ));
 

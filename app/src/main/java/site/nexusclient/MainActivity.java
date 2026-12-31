@@ -29,7 +29,20 @@ public final class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                return !url.startsWith("file:///android_asset/");
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !url.startsWith("file:///android_asset/");
+            }
+        });
+        webView.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        webView.getSettings().setAllowFileAccessFromFileURLs(false);
         webView.addJavascriptInterface(new NexusBridge(this, webView), "NexusBridge");
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);

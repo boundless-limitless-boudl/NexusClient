@@ -28,5 +28,7 @@ for (const requiredId of [
 
 if (!appJs.includes('data-page')) throw new Error("Dashboard navigation binding is missing.");
 if (!installerJs.includes("version_manifest_v2.json")) throw new Error("Official Mojang version manifest is not configured.");
+if (!html.includes("Java Runtime Required")) throw new Error("First-run Java runtime setup is missing.");
+if (/UI Preview|Dashboard Preview|UI preview/i.test(html)) throw new Error("Obsolete preview branding remains in the main UI.");
 
 console.log("NexusClient UI validation passed.");

@@ -32,6 +32,7 @@ jobs:
         run: |
           node --check ui-prototype/app.js
           node --check ui-prototype/installer.js
+          node --check ui-prototype/runtime.js
           node ui-prototype/validate.js
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug

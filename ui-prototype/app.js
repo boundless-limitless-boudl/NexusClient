@@ -9,6 +9,7 @@
   const versionDropdown = document.getElementById("version-dropdown");
   let toastTimer = 0;
   let previousDialogView = "methods";
+  let backgroundObjectUrl = "";
 
   function showToast(message) {
     toastNode.textContent = message;
@@ -135,18 +136,29 @@
     showToast("Play is not connected yet. Selected runtime: " + (mode === "rust" ? "Rust Native" : "JVM") + ". This is UI phase 1.");
   });
 
+  function openSettingsTab(tab) {
+    document.querySelectorAll("[data-settings-tab]").forEach((item) => item.classList.toggle("active", item.dataset.settingsTab === tab));
+    document.querySelectorAll("[data-settings-panel]").forEach((item) => { item.hidden = item.dataset.settingsPanel !== tab; });
+  }
+
+  document.querySelectorAll("[data-settings-tab]").forEach((button) => button.addEventListener("click", () => openSettingsTab(button.dataset.settingsTab)));
   document.querySelectorAll("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
       document.querySelectorAll("[data-page]").forEach((item) => item.classList.toggle("active", item === button));
       const page = button.getAttribute("data-page");
+      document.getElementById("settings-page").hidden = page !== "settings";
+      document.querySelector(".content-grid").hidden = page === "settings";
+      document.querySelector(".welcome-row").hidden = page === "settings";
+      if (page === "settings") openSettingsTab("layout");
       const labels = {
         profiler: "Profiler overview",
         statistics: "Statistics view will be added in the next UI pass.",
         achievements: "Achievements view will be added in the next UI pass.",
         history: "Play history will be connected to real session data later.",
-        about: "NexusClient · Android Minecraft launcher"
+        about: "NexusClient · Android Minecraft launcher",
+        settings: "Settings opened."
       };
-      if (page !== "profiler") showToast(labels[page]);
+      if (page !== "profiler" && page !== "settings") showToast(labels[page]);
       else showToast("Profiler overview selected.");
     });
   });
@@ -159,6 +171,37 @@
       closeDropdowns();
     });
   });
+
+  function bindPreference(id, key, fallback) {
+    const node = document.getElementById(id);
+    if (!node) return;
+    try { const saved = localStorage.getItem("nexus.settings." + key); if (saved !== null) { if (node.type === "checkbox") node.checked = saved === "true"; else node.value = saved; } } catch (_) {}
+    node.addEventListener("change", () => { try { localStorage.setItem("nexus.settings." + key, node.type === "checkbox" ? String(node.checked) : node.value); } catch (_) {} });
+  }
+  ["ignore-notch","fps-counter","background-audio","background-motion","console-logs","confirm-delete","check-updates"].forEach((id) => bindPreference(id, id));
+  ["game-resolution","launcher-theme","java-runtime","launcher-language","jvm-arguments"].forEach((id) => bindPreference(id, id));
+  document.getElementById("background-file").addEventListener("change", (event) => applyBackground(event.target.files[0], false));
+  document.getElementById("background-video").addEventListener("change", (event) => applyBackground(event.target.files[0], true));
+  function applyBackground(file, isVideo) {
+    if (!file) return;
+    if (backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl);
+    backgroundObjectUrl = URL.createObjectURL(file);
+    const art = document.querySelector(".ambient-one");
+    document.body.style.backgroundImage = isVideo ? "none" : "linear-gradient(rgba(7,8,11,.58), rgba(7,8,11,.78)), url(\"" + backgroundObjectUrl + "\")";
+    let video = document.getElementById("custom-background-video");
+    if (isVideo) {
+      if (!video) { video = document.createElement("video"); video.id = "custom-background-video"; video.className = "custom-background-video"; video.muted = true; video.loop = true; video.playsInline = true; document.body.prepend(video); }
+      video.src = backgroundObjectUrl;
+      video.muted = !document.getElementById("background-audio").checked;
+      if (document.getElementById("background-motion").checked) video.play().catch(() => {});
+    } else if (video) { video.pause(); video.remove(); }
+    document.getElementById("background-name").textContent = file.name + (isVideo ? " · video preview" : " · image preview");
+    showToast("Background preview applied. The file is not stored permanently in this prototype.");
+  }
+  document.getElementById("background-audio").addEventListener("change", (event) => { const video = document.getElementById("custom-background-video"); if (video) video.muted = !event.target.checked; });
+  document.getElementById("background-motion").addEventListener("change", (event) => { const video = document.getElementById("custom-background-video"); if (video) { if (event.target.checked) video.play().catch(() => {}); else video.pause(); } });
+  document.getElementById("clear-background").addEventListener("click", () => { if (backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl); backgroundObjectUrl = ""; const video = document.getElementById("custom-background-video"); if (video) video.remove(); document.body.style.backgroundImage = ""; document.getElementById("background-file").value = ""; document.getElementById("background-video").value = ""; document.getElementById("background-name").textContent = "No custom background selected"; showToast("Custom background reset."); });
+  document.getElementById("settings-reset").addEventListener("click", () => { document.querySelectorAll("#settings-page input, #settings-page select, #settings-page textarea").forEach((node) => { if (node.type === "file") node.value = ""; else if (node.type === "checkbox") node.checked = node.id === "confirm-delete" || node.id === "check-updates" || node.id === "background-motion"; else node.value = ""; }); try { Object.keys(localStorage).filter((key) => key.startsWith("nexus.settings.")).forEach((key) => localStorage.removeItem(key)); } catch (_) {} showToast("Settings reset to preview defaults."); });
 
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeDropdowns();

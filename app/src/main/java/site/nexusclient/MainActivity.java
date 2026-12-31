@@ -12,6 +12,7 @@ import android.webkit.WebViewClient;
 
 public final class MainActivity extends Activity {
     private WebView webView;
+    private NexusBridge nexusBridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +44,8 @@ public final class MainActivity extends Activity {
         });
         webView.getSettings().setAllowUniversalAccessFromFileURLs(false);
         webView.getSettings().setAllowFileAccessFromFileURLs(false);
-        webView.addJavascriptInterface(new NexusBridge(this, webView), "NexusBridge");
+        nexusBridge = new NexusBridge(this, webView);
+        webView.addJavascriptInterface(nexusBridge, "NexusBridge");
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
         webView.loadUrl("file:///android_asset/ui-prototype/index.html");
@@ -57,6 +59,10 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (nexusBridge != null) {
+            nexusBridge.shutdown();
+            nexusBridge = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;

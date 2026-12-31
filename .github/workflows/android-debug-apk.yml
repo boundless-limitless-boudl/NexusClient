@@ -28,6 +28,11 @@ jobs:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
       - name: Package UI prototype assets
         run: mkdir -p app/src/main/assets && cp -R ui-prototype app/src/main/assets/ui-prototype
+      - name: Validate launcher UI
+        run: |
+          node --check ui-prototype/app.js
+          node --check ui-prototype/installer.js
+          node ui-prototype/validate.js
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK

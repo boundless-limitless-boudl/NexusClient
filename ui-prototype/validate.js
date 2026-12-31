@@ -1,0 +1,32 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname);
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const appJs = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const installerJs = fs.readFileSync(path.join(root, "installer.js"), "utf8");
+
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+if (duplicates.length) {
+  throw new Error("Duplicate HTML ids: " + [...new Set(duplicates)].join(", "));
+}
+
+for (const script of [...html.matchAll(/<script\s+src="\.\/([^"]+)"\s*><\/script>/g)]) {
+  if (!fs.existsSync(path.join(root, script[1]))) {
+    throw new Error("Missing script file: " + script[1]);
+  }
+}
+
+for (const requiredId of [
+  "downloads-page", "version-list", "version-search", "version-filter",
+  "loader-grid", "download-client-button", "runtime-onboarding",
+  "runtime-onboarding-continue", "java-runtime-state"
+]) {
+  if (!ids.includes(requiredId)) throw new Error("Missing required HTML id: " + requiredId);
+}
+
+if (!appJs.includes('data-page')) throw new Error("Dashboard navigation binding is missing.");
+if (!installerJs.includes("version_manifest_v2.json")) throw new Error("Official Mojang version manifest is not configured.");
+
+console.log("NexusClient UI validation passed.");

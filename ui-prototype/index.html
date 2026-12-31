@@ -268,8 +268,8 @@
             </section>
             <section class="settings-panel" data-settings-panel="java" hidden>
               <div class="panel-heading"><div><span class="section-kicker">RUNTIME</span><h3>Java</h3><p>Configure the Java environment used by Minecraft.</p></div></div>
-              <div class="setting-row"><div><strong>Java runtime</strong><small>Select the runtime version for the active instance.</small></div><select id="java-runtime" class="settings-select"><option value="21" selected>Java 21 · Android ARM64</option><option value="auto" disabled>Automatic · coming later</option><option value="8" disabled>Java 8 · not available yet</option><option value="17" disabled>Java 17 · not available yet</option></select></div>
-              <div class="setting-block"><div><strong>Android runtime status</strong><small>Only an Android-compatible Java runtime can run Minecraft on this device.</small></div><p id="java-runtime-state" class="settings-note">Runtime status has not been checked.</p><button class="runtime-settings-download" id="runtime-settings-download" type="button">Download / repair Java 21</button></div>
+              <div class="setting-row"><div><strong>Java runtime</strong><small>Select the runtime version for the active instance.</small></div><select id="java-runtime" class="settings-select"><option value="8">Java 8 · Legacy</option><option value="17">Java 17 · Minecraft 1.17–1.20.4</option><option value="21" selected>Java 21 · Minecraft 1.20.5–1.21.x</option><option value="25">Java 25 · Newer releases</option></select></div>
+              <div class="setting-block"><div><strong>Android runtime status</strong><small>Nexus downloads the matching Android ABI: ARM64, ARM32, x86 or x86_64.</small></div><p id="java-runtime-state" class="settings-note">Runtime status has not been checked.</p><button class="runtime-settings-download" id="runtime-settings-download" type="button">Download selected Java</button></div>
               <div class="setting-block"><div><strong>JVM Arguments</strong><small>Custom arguments passed to the Java Virtual Machine. Leave empty to use runtime defaults.</small></div><textarea id="jvm-arguments" class="jvm-editor" rows="5" spellcheck="false" placeholder="Leave empty to use default runtime arguments..."></textarea><p class="settings-note">No custom arguments are added by default.</p></div>
             </section>
             <section class="settings-panel" data-settings-panel="extra" hidden>
@@ -329,9 +329,9 @@
       <h2>Java Runtime Required</h2>
       <p>Minecraft Java Edition needs an Android-compatible Java runtime. Desktop Java installers are not compatible with Android, so NexusClient checks for the correct runtime before game launch.</p>
       <div class="runtime-onboarding-status" id="runtime-onboarding-status">Checking Android Java runtime…</div>
-      <p class="runtime-onboarding-note" id="runtime-onboarding-note">A compatible Java runtime is required before using Minecraft Java Edition.</p>
+      <p class="runtime-onboarding-note" id="runtime-onboarding-note">Choose Java 8, 17, 21 or 25. Nexus selects a package that matches this device architecture.</p>
       <div class="runtime-download-progress" id="runtime-download-progress" hidden><div class="runtime-download-track"><i id="runtime-download-bar"></i></div><span id="runtime-download-label">Preparing download…</span></div>
-      <button class="runtime-onboarding-continue" id="runtime-download-button" type="button">Download Java 21 · Android ARM64</button>
+      <button class="runtime-onboarding-continue" id="runtime-download-button" type="button">Download Java 21</button>
       <button class="runtime-onboarding-continue" id="runtime-onboarding-continue" type="button" disabled>Continue to NexusClient</button>
     </div>
   </section>

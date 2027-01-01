@@ -264,7 +264,8 @@ public final class NexusBridge {
     }
 
     private void extractRuntimeArchive(File archive, File destination) throws Exception {
-        String canonicalRoot = destination.getCanonicalPath();\n        String rootPath = canonicalRoot + File.separator;
+        String canonicalRoot = destination.getCanonicalPath();
+        String rootPath = canonicalRoot + File.separator;
         long expanded = 0L;
         try (InputStream file = new java.io.FileInputStream(archive);
              org.tukaani.xz.XZInputStream xz = new org.tukaani.xz.XZInputStream(file);

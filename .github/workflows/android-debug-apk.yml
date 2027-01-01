@@ -47,6 +47,19 @@ jobs:
           node --check ui-prototype/installer.js
           node --check ui-prototype/runtime.js
           node ui-prototype/validate.js
+      - name: Prepare pinned Android guest JVM smoke-test runtime
+        run: |
+          mkdir -p app/src/androidTest/assets
+          curl --fail --location --retry 3 --connect-timeout 20 \
+            "https://github.com/Project-crafting/openjdk-android-hostcraft/releases/download/openjdk-2026.11.01-0456/jre-21-x86_64.tar.xz" \
+            --output app/src/androidTest/assets/jre-21-x86_64.tar.xz
+          echo "461592a74366f9f9dd0dc1f6bfc44fd266c2df3e54ed1775ab6e51939cbcd267  app/src/androidTest/assets/jre-21-x86_64.tar.xz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/guest-jvm-probe/classes"
+          javac --release 8 -d "$RUNNER_TEMP/guest-jvm-probe/classes" \
+            app/src/androidTest/guest-probe/GuestJvmProbe.java
+          jar --create --file app/src/androidTest/assets/guest-jvm-probe.jar \
+            -C "$RUNNER_TEMP/guest-jvm-probe/classes" .
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Verify native libraries are packaged in the APK
@@ -57,6 +70,15 @@ jobs:
             unzip -l "$APK" "lib/$abi/libnexus_core.so" | grep -q "lib/$abi/libnexus_core.so"
             unzip -l "$APK" "lib/$abi/libnexus_runtime.so" | grep -q "lib/$abi/libnexus_runtime.so"
           done
+      - name: Run guest JVM smoke test on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon connectedDebugAndroidTest
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

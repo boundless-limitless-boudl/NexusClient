@@ -214,22 +214,31 @@ public final class NexusGraphicsProfile {
     }
 
     private static EGLConfig chooseConfig(EGLDisplay display, int renderableType) {
-        int[] attributes = {
-                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
-                EGL14.EGL_RENDERABLE_TYPE, renderableType,
-                EGL14.EGL_RED_SIZE, 8,
-                EGL14.EGL_GREEN_SIZE, 8,
-                EGL14.EGL_BLUE_SIZE, 8,
-                EGL14.EGL_ALPHA_SIZE, 8,
-                EGL14.EGL_NONE
+        // Some Android drivers expose pbuffer configs without an alpha channel.
+        // Fall back to RGB888 and then RGB565 rather than rejecting the GPU.
+        int[][] colorSizes = {
+                {8, 8, 8, 8},
+                {8, 8, 8, 0},
+                {5, 6, 5, 0}
         };
-        EGLConfig[] configs = new EGLConfig[1];
-        int[] count = new int[1];
-        if (!EGL14.eglChooseConfig(display, attributes, 0,
-                configs, 0, configs.length, count, 0) || count[0] == 0) {
-            return null;
+        for (int[] sizes : colorSizes) {
+            int[] attributes = {
+                    EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
+                    EGL14.EGL_RENDERABLE_TYPE, renderableType,
+                    EGL14.EGL_RED_SIZE, sizes[0],
+                    EGL14.EGL_GREEN_SIZE, sizes[1],
+                    EGL14.EGL_BLUE_SIZE, sizes[2],
+                    EGL14.EGL_ALPHA_SIZE, sizes[3],
+                    EGL14.EGL_NONE
+            };
+            EGLConfig[] configs = new EGLConfig[1];
+            int[] count = new int[1];
+            if (EGL14.eglChooseConfig(display, attributes, 0,
+                    configs, 0, configs.length, count, 0) && count[0] > 0) {
+                return configs[0];
+            }
         }
-        return configs[0];
+        return null;
     }
 
     private static String safeGlString(int name) {

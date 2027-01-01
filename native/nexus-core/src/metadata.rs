@@ -40,14 +40,7 @@ pub fn resolve_vanilla_metadata(metadata_json: &str, host: &HostPlatform) -> Res
         return Err("Minecraft mainClass is empty or too long.".to_owned());
     }
 
-    let requested_java = root
-        .get("javaVersion")
-        .and_then(Value::as_object)
-        .and_then(|java| java.get("majorVersion"))
-        .and_then(Value::as_u64)
-        .ok_or_else(|| "Version metadata is missing javaVersion.majorVersion.".to_owned())?;
-    let java_major = u32::try_from(requested_java)
-        .map_err(|_| "Minecraft Java requirement is out of range.".to_owned())?;
+    let java_major = resolve_java_requirement(&root, &version_id)?;
     let selected_java = select_supported_java(java_major)?;
 
     let downloads = root
@@ -150,9 +143,9 @@ pub fn resolve_vanilla_metadata(metadata_json: &str, host: &HostPlatform) -> Res
                 "size": artifact.size
             }));
         } else if !skipped_native_libraries.iter().any(|entry| entry == &name) {
-            // A classifiers-only coordinate is desktop-native-only in this
-            // resolver and must not be added to the Android classpath.
-            skipped_native_libraries.push(name);
+            return Err(format!(
+                "Library '{name}' has no verified artifact and cannot be installed safely."
+            ));
         }
     }
 
@@ -225,6 +218,51 @@ fn validate_id(value: &str) -> Result<(), String> {
         return Err("Version or asset index id contains unsafe characters.".to_owned());
     }
     Ok(())
+}
+
+fn resolve_java_requirement(root: &Value, version_id: &str) -> Result<u32, String> {
+    let requested = root
+        .get("javaVersion")
+        .and_then(Value::as_object)
+        .and_then(|java| java.get("majorVersion"))
+        .and_then(Value::as_u64);
+
+    let requested = match requested {
+        Some(value) => u32::try_from(value)
+            .map_err(|_| "Minecraft Java requirement is out of range.".to_owned())?,
+        None => infer_legacy_java_requirement(version_id).ok_or_else(|| {
+            "Version metadata has no Java requirement and its legacy version cannot be classified safely.".to_owned()
+        })?,
+    };
+    Ok(requested)
+}
+
+/// Mojang metadata predating javaVersion.majorVersion needs a conservative
+/// release-based fallback. 1.17 needs Java 16 (we supply 17); 1.20.5 moved to 21.
+fn infer_legacy_java_requirement(version_id: &str) -> Option<u32> {
+    let mut parts = version_id.split('.');
+    if parts.next()? != "1" {
+        return None;
+    }
+    let minor_text = parts.next()?;
+    let minor_digits: String = minor_text.chars().take_while(char::is_ascii_digit).collect();
+    let minor = minor_digits.parse::<u32>().ok()?;
+    let patch_text = parts.next().unwrap_or("0");
+    let patch_digits: String = patch_text.chars().take_while(char::is_ascii_digit).collect();
+    let patch = if patch_digits.is_empty() {
+        0
+    } else {
+        patch_digits.parse::<u32>().ok()?
+    };
+
+    match minor {
+        0..=16 => Some(8),
+        17 => Some(16),
+        18..=19 => Some(17),
+        20 if patch < 5 => Some(17),
+        20..=21 => Some(21),
+        _ => None,
+    }
 }
 
 fn select_supported_java(major: u32) -> Result<u32, String> {
@@ -316,6 +354,9 @@ fn library_is_allowed(library: &Value, host: &HostPlatform) -> Result<bool, Stri
     let rules = rules
         .as_array()
         .ok_or_else(|| "Library rules must be an array.".to_owned())?;
+    if rules.len() > 256 {
+        return Err("Library contains too many conditional rules.".to_owned());
+    }
 
     // Mojang rules start denied when a rule list exists. The last matching
     // rule wins, as in the official launcher metadata format.
@@ -324,6 +365,11 @@ fn library_is_allowed(library: &Value, host: &HostPlatform) -> Result<bool, Stri
         let object = rule
             .as_object()
             .ok_or_else(|| "Library rule entry must be an object.".to_owned())?;
+        for key in object.keys() {
+            if !matches!(key.as_str(), "action" | "os" | "features") {
+                return Err(format!("Unsupported library rule condition: {key}"));
+            }
+        }
         let action = object
             .get("action")
             .and_then(Value::as_str)
@@ -338,15 +384,18 @@ fn library_is_allowed(library: &Value, host: &HostPlatform) -> Result<bool, Stri
     Ok(allowed)
 }
 
-fn rule_conditions_match(rule: &Map<String, Value>, host: &HostPlatform) -> Result<bool, String> {
+fn rule_conditions_match(
+    rule: &Map<String, Value>,
+    host: &HostPlatform,
+) -> Result<bool, String> {
     if let Some(features) = rule.get("features") {
         let features = features
             .as_object()
             .ok_or_else(|| "Library rule features must be an object.".to_owned())?;
-        // This launcher has not supplied feature flags (demo, custom
-        // resolution, quick-play, etc.). Do not pretend such a rule matches.
+        // No launcher feature flags are supplied yet. Failing explicitly is
+        // safer than silently omitting a dependency selected by such a rule.
         if !features.is_empty() {
-            return Ok(false);
+            return Err("Feature-dependent library rules are not supported by this installer yet.".to_owned());
         }
     }
 
@@ -354,12 +403,26 @@ fn rule_conditions_match(rule: &Map<String, Value>, host: &HostPlatform) -> Resu
         let os = os
             .as_object()
             .ok_or_else(|| "Library rule os condition must be an object.".to_owned())?;
-        if let Some(name) = os.get("name").and_then(Value::as_str) {
+        for key in os.keys() {
+            if !matches!(key.as_str(), "name" | "arch" | "version") {
+                return Err(format!("Unsupported library OS condition: {key}"));
+            }
+        }
+        if let Some(name_value) = os.get("name") {
+            let name = name_value
+                .as_str()
+                .ok_or_else(|| "Library OS name condition must be a string.".to_owned())?;
             if name != host.os {
                 return Ok(false);
             }
         }
-        if let Some(pattern) = os.get("arch").and_then(Value::as_str) {
+        if let Some(arch_value) = os.get("arch") {
+            let pattern = arch_value
+                .as_str()
+                .ok_or_else(|| "Library OS architecture condition must be a string.".to_owned())?;
+            if pattern.len() > 256 {
+                return Err("Library OS architecture rule is too long.".to_owned());
+            }
             if !Regex::new(pattern)
                 .map_err(|error| format!("Invalid OS architecture rule regex: {error}"))?
                 .is_match(&host.arch)
@@ -367,11 +430,8 @@ fn rule_conditions_match(rule: &Map<String, Value>, host: &HostPlatform) -> Resu
                 return Ok(false);
             }
         }
-        // Android's Linux kernel version is not a desktop distribution
-        // version. Until the launcher supplies a tested JVM os.version value,
-        // a version-constrained rule is conservatively considered unmatched.
-        if os.get("version").is_some() {
-            return Ok(false);
+        if os.contains_key("version") {
+            return Err("OS-version-dependent library rules require a tested Android OS mapping.".to_owned());
         }
     }
 
@@ -581,6 +641,45 @@ mod tests {
             result["skippedDesktopNativeLibraries"][0],
             "org.example:desktop-native:1.0"
         );
+    }
+
+    #[test]
+    fn infers_java_for_legacy_minecraft_metadata_without_java_version() {
+        let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
+        metadata.as_object_mut().unwrap().remove("javaVersion");
+
+        metadata["id"] = Value::String("1.12.2".to_owned());
+        assert_eq!(
+            resolve_vanilla_metadata(&metadata.to_string(), &host()).unwrap()["javaRuntime"],
+            8
+        );
+
+        metadata["id"] = Value::String("1.17.1".to_owned());
+        assert_eq!(
+            resolve_vanilla_metadata(&metadata.to_string(), &host()).unwrap()["javaRuntime"],
+            17
+        );
+
+        metadata["id"] = Value::String("1.20.5".to_owned());
+        assert_eq!(
+            resolve_vanilla_metadata(&metadata.to_string(), &host()).unwrap()["javaRuntime"],
+            21
+        );
+    }
+
+    #[test]
+    fn rejects_feature_and_os_version_rules_instead_of_silently_skipping_libraries() {
+        let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
+        metadata["libraries"][0]["rules"] = json!([
+            {"action": "allow", "features": {"is_demo_user": false}}
+        ]);
+        assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
+
+        let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
+        metadata["libraries"][0]["rules"] = json!([
+            {"action": "allow", "os": {"name": "linux", "version": "^14\\."}}
+        ]);
+        assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
     }
 
     #[test]

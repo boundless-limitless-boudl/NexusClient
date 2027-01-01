@@ -1,4 +1,4 @@
-name: Nexus UI prototype checks
+name: Underskye UI prototype checks
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   validate-ui:
-    name: Validate Nexus UI prototype
+    name: Validate Underskye UI prototype
     runs-on: ubuntu-latest
     steps:
       - name: Check out source

@@ -12,6 +12,8 @@ pub struct LaunchPaths<'a> {
     pub natives_dir: &'a str,
     pub classpath: &'a str,
     pub library_dir: &'a str,
+    pub host_os: &'a str,
+    pub host_arch: &'a str,
 }
 
 #[derive(Debug, Clone)]
@@ -76,7 +78,7 @@ pub fn build_vanilla_launch_spec(
     if let Some(arguments) = metadata.get("arguments").and_then(Value::as_object) {
         if let Some(items) = arguments.get("jvm").and_then(Value::as_array) {
             for item in items {
-                if let Some(value) = argument_value(item, "linux", "x86_64")? {
+                if let Some(value) = argument_value(item, paths.host_os, paths.host_arch)? {
                     jvm_args.extend(value.into_iter().map(|arg| replace(&arg)));
                 }
             }

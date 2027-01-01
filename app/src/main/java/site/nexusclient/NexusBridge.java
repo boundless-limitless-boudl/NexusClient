@@ -280,6 +280,54 @@ public final class NexusBridge {
     }
 
     @JavascriptInterface
+    public void writeText(String relativePath, String content, String requestId) {
+        if (requestId == null || requestId.length() > 80
+                || relativePath == null || relativePath.length() > 512
+                || content == null || content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_TEXT_BYTES) return;
+        executor.execute(() -> {
+            File temporary = null;
+            File backup = null;
+            try {
+                File destination = resolveInsideApp(relativePath);
+                File parent = destination.getParentFile();
+                if (parent == null || (!parent.exists() && !parent.mkdirs())) {
+                    throw new IllegalStateException("Could not create metadata directory.");
+                }
+                temporary = new File(destination.getAbsolutePath()
+                        + ".tmp-" + java.util.UUID.randomUUID());
+                try (FileOutputStream output = new FileOutputStream(temporary, false)) {
+                    output.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    output.getFD().sync();
+                }
+
+                synchronized (fileCommitLock) {
+                    if (destination.exists() && !destination.isFile()) {
+                        throw new IllegalStateException("Metadata destination is not a regular file.");
+                    }
+                    if (destination.exists()) {
+                        backup = new File(destination.getAbsolutePath()
+                                + ".previous-" + java.util.UUID.randomUUID());
+                        if (!destination.renameTo(backup)) {
+                            throw new IllegalStateException("Could not preserve existing metadata.");
+                        }
+                    }
+                    if (!temporary.renameTo(destination)) {
+                        if (backup != null && backup.exists() && !backup.renameTo(destination)) {
+                            throw new IllegalStateException("Could not restore existing metadata.");
+                        }
+                        throw new IllegalStateException("Could not commit metadata file.");
+                    }
+                    if (backup != null) backup.delete();
+                }
+                sendResult(requestId, true, destination.getAbsolutePath(), "");
+            } catch (Exception error) {
+                if (temporary != null && temporary.exists()) temporary.delete();
+                sendResult(requestId, false, "", safeMessage(error));
+            }
+        });
+    }
+
+    @JavascriptInterface
     public void readText(String relativePath, String requestId) {
         if (requestId == null || requestId.length() > 80
                 || relativePath == null || relativePath.length() > 512) return;

@@ -5,7 +5,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(root, "app.js"), "utf8");
 const installerJs = fs.readFileSync(path.join(root, "installer.js"), "utf8");
 const runtimeJs = fs.readFileSync(path.join(root, "runtime.js"), "utf8");
-const nativeBridge = fs.readFileSync(path.resolve(root, "../app/src/main/java/site/nexusclient/NexusBridge.java"), "utf8");
+const nativeBridge = fs.readFileSync(path.resolve(root, "../app/src/main/java/site/underskye/UnderskyeBridge.java"), "utf8");
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) throw new Error("Duplicate HTML ids: " + [...new Set(duplicates)].join(", "));
@@ -25,4 +25,4 @@ if (!installerJs.includes("version_manifest_v2.json")) throw new Error("Official
 if (!runtimeJs.includes("downloadRuntime")) throw new Error("Native Java runtime download binding is missing.");
 if (!nativeBridge.includes("MessageDigest.getInstance(\"SHA-256\")") || !nativeBridge.includes("sha256Of(archive)")) throw new Error("Native runtime SHA-256 verification is missing.");
 if (!html.includes("Download Java 21")) throw new Error("First-run runtime download action is missing.");
-console.log("NexusClient UI and Java runtime manager validation passed.");
+console.log("Underskye Launcher UI and Java runtime manager validation passed.");

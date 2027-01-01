@@ -220,19 +220,25 @@
     }
 
     let totalAssetBytes = 0;
-    const assetTasks = assetEntries.map(([logicalName, entry]) => {
+    const uniqueAssets = new Map();
+    assetEntries.forEach(([logicalName, entry]) => {
       const hash = entry && entry.hash;
       const size = entry && entry.size;
       if (!/^[0-9a-f]{40}$/i.test(hash || "")
           || !Number.isSafeInteger(size) || size <= 0 || size > 512 * 1024 * 1024) {
         throw new Error("The asset index contains an invalid object entry: " + logicalName);
       }
+      const normalizedHash = hash.toLowerCase();
+      if (uniqueAssets.has(normalizedHash)) return;
       totalAssetBytes += size;
       if (!Number.isSafeInteger(totalAssetBytes) || totalAssetBytes > 4 * 1024 * 1024 * 1024) {
         throw new Error("The total asset download size exceeds the safety limit.");
       }
-      const prefix = hash.slice(0, 2).toLowerCase();
-      const normalizedHash = hash.toLowerCase();
+      uniqueAssets.set(normalizedHash, size);
+    });
+
+    const assetTasks = Array.from(uniqueAssets, ([normalizedHash]) => {
+      const prefix = normalizedHash.slice(0, 2);
       return {
         url: "https://resources.download.minecraft.net/" + prefix + "/" + normalizedHash,
         path: "assets/objects/" + prefix + "/" + normalizedHash,

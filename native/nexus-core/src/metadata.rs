@@ -206,6 +206,8 @@ fn required_string(object: &Map<String, Value>, key: &str) -> Result<String, Str
 
 fn validate_id(value: &str) -> Result<(), String> {
     if value.is_empty()
+        || value == "."
+        || value == ".."
         || value.len() > 128
         || !value.chars().all(|character| {
             character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '+' | '-')
@@ -585,6 +587,14 @@ mod tests {
     fn rejects_unsafe_version_ids_and_paths() {
         let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
         metadata["id"] = Value::String("../bad".to_owned());
+        assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
+
+        let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
+        metadata["id"] = Value::String("..".to_owned());
+        assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
+
+        let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
+        metadata["assetIndex"]["id"] = Value::String(".".to_owned());
         assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
 
         let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();

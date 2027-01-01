@@ -26,10 +26,7 @@ struct Artifact {
     size: u64,
 }
 
-pub fn resolve_vanilla_metadata(
-    metadata_json: &str,
-    host: &HostPlatform,
-) -> Result<Value, String> {
+pub fn resolve_vanilla_metadata(metadata_json: &str, host: &HostPlatform) -> Result<Value, String> {
     let root: Value = serde_json::from_str(metadata_json)
         .map_err(|error| format!("Invalid version metadata JSON: {error}"))?;
     let object = root
@@ -108,7 +105,8 @@ pub fn resolve_vanilla_metadata(
     let mut total_library_bytes = 0_u64;
 
     for (index, library) in library_values.iter().enumerate() {
-        let library_object = library.as_object()
+        let library_object = library
+            .as_object()
             .ok_or_else(|| format!("Library entry {index} is not an object."))?;
         let name = library_object
             .get("name")
@@ -163,7 +161,9 @@ pub fn resolve_vanilla_metadata(
     let mut classpath = Vec::with_capacity(libraries.len() + 1);
     for library in &libraries {
         classpath.push(
-            library.get("path").and_then(Value::as_str)
+            library
+                .get("path")
+                .and_then(Value::as_str)
                 .ok_or_else(|| "Internal library path error.".to_owned())?
                 .to_owned(),
         );
@@ -219,8 +219,7 @@ fn validate_id(value: &str) -> Result<(), String> {
     if value.is_empty()
         || value.len() > 128
         || !value.chars().all(|character| {
-            character.is_ascii_alphanumeric()
-                || matches!(character, '.' | '_' | '+' | '-')
+            character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '+' | '-')
         })
     {
         return Err("Version or asset index id contains unsafe characters.".to_owned());
@@ -271,7 +270,9 @@ fn parse_artifact(value: &Value, label: &str, max_size: u64) -> Result<Artifact,
         .and_then(Value::as_u64)
         .ok_or_else(|| format!("{label} artifact is missing a valid size."))?;
     if size == 0 || size > max_size {
-        return Err(format!("{label} artifact size is outside the accepted range."));
+        return Err(format!(
+            "{label} artifact size is outside the accepted range."
+        ));
     }
 
     Ok(Artifact {
@@ -297,11 +298,12 @@ fn validate_relative_path(path: &str) -> Result<(), String> {
             || segment == "."
             || segment == ".."
             || !segment.chars().all(|character| {
-                character.is_ascii_alphanumeric()
-                    || matches!(character, '.' | '_' | '+' | '-')
+                character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '+' | '-')
             })
         {
-            return Err(format!("Artifact path contains an unsafe segment: {segment}"));
+            return Err(format!(
+                "Artifact path contains an unsafe segment: {segment}"
+            ));
         }
     }
     Ok(())
@@ -336,10 +338,7 @@ fn library_is_allowed(library: &Value, host: &HostPlatform) -> Result<bool, Stri
     Ok(allowed)
 }
 
-fn rule_conditions_match(
-    rule: &Map<String, Value>,
-    host: &HostPlatform,
-) -> Result<bool, String> {
+fn rule_conditions_match(rule: &Map<String, Value>, host: &HostPlatform) -> Result<bool, String> {
     if let Some(features) = rule.get("features") {
         let features = features
             .as_object()
@@ -532,20 +531,21 @@ mod tests {
     #[test]
     fn rejects_invalid_checksums_and_non_https_urls() {
         let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
-        metadata["downloads"]["client"]["sha1"] =
-            Value::String("not-a-hash".to_owned());
+        metadata["downloads"]["client"]["sha1"] = Value::String("not-a-hash".to_owned());
         assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
 
         let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
-        metadata["downloads"]["client"]["url"] =
-            Value::String("http://piston-data.mojang.com/client.jar".to_owned());
+        metadata["downloads"]["client"]["url"] = Value::String("http://piston-data.mojang.com/client.jar".to_owned());
         assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
     }
 
     #[test]
     fn evaluates_ordered_os_rules_and_skips_desktop_native_classifiers() {
         let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
-        metadata["libraries"].as_array_mut().unwrap().push(serde_json::json!({
+        metadata["libraries"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
             "name": "org.example:windows-only:1.0",
             "rules": [
                 {"action": "allow", "os": {"name": "windows"}}
@@ -574,7 +574,10 @@ mod tests {
         }));
         let result = resolve_vanilla_metadata(&metadata.to_string(), &host()).unwrap();
         assert_eq!(result["libraryCount"], 1);
-        assert_eq!(result["skippedDesktopNativeLibraries"][0], "org.example:desktop-native:1.0");
+        assert_eq!(
+            result["skippedDesktopNativeLibraries"][0],
+            "org.example:desktop-native:1.0"
+        );
     }
 
     #[test]
@@ -591,8 +594,12 @@ mod tests {
 
     #[test]
     fn parses_legacy_game_arguments_without_shell_execution() {
-        let args = parse_legacy_arguments("--username \"Player One\" --accessToken abc").unwrap();
-        assert_eq!(args, vec!["--username", "Player One", "--accessToken", "abc"]);
+        let args =
+            parse_legacy_arguments("--username \"Player One\" --accessToken abc").unwrap();
+        assert_eq!(
+            args,
+            vec!["--username", "Player One", "--accessToken", "abc"]
+        );
         assert!(parse_legacy_arguments("--username \"unterminated").is_err());
     }
 }

@@ -45,7 +45,8 @@ void SetState(State state, std::string message) {
 std::string JsonEscape(const std::string& value) {
     std::string output;
     output.reserve(value.size() + 16);
-    for (unsigned char ch : value) {
+    for (char raw : value) {
+        const auto ch = static_cast<unsigned char>(raw);
         switch (ch) {
             case '"': output += "\\\""; break;
             case '\\': output += "\\\\"; break;
@@ -141,7 +142,8 @@ bool IsDirectory(const std::string& path) {
 bool IsValidMainClass(const std::string& name) {
     if (name.empty() || name.size() > 512) return false;
     bool previousDot = true;
-    for (unsigned char ch : name) {
+    for (char raw : name) {
+        const auto ch = static_cast<unsigned char>(raw);
         if (ch == '.') {
             if (previousDot) return false;
             previousDot = true;

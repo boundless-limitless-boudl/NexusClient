@@ -114,28 +114,38 @@ public final class NexusGraphicsProfile {
                 return result;
             }
 
-            EGLConfig config = chooseConfig(display, EGL_OPENGL_ES3_BIT_KHR);
-            int clientVersion = 3;
-            if (config == null) {
-                config = chooseConfig(display, EGL14.EGL_OPENGL_ES2_BIT);
-                clientVersion = 2;
-            }
-            if (config == null) {
-                result.put("available", false);
-                result.put("error", "No compatible EGL pbuffer configuration");
-                return result;
-            }
+            EGLConfig config = null;
+            int clientVersion = 0;
+            int lastEglError = EGL14.EGL_SUCCESS;
+            // A driver may advertise an ES3-capable config but still fail to
+            // create an ES3 context. Try ES2 before declaring GLES unavailable.
+            for (int candidateVersion : new int[]{3, 2}) {
+                int renderableType = candidateVersion == 3
+                        ? EGL_OPENGL_ES3_BIT_KHR : EGL14.EGL_OPENGL_ES2_BIT;
+                EGLConfig candidateConfig = chooseConfig(display, renderableType);
+                if (candidateConfig == null) continue;
 
-            int[] contextAttributes = {
-                    EGL14.EGL_CONTEXT_CLIENT_VERSION, clientVersion,
-                    EGL14.EGL_NONE
-            };
-            eglContext = EGL14.eglCreateContext(
-                    display, config, EGL14.EGL_NO_CONTEXT, contextAttributes, 0);
-            if (eglContext == null || eglContext == EGL14.EGL_NO_CONTEXT) {
+                int[] contextAttributes = {
+                        EGL14.EGL_CONTEXT_CLIENT_VERSION, candidateVersion,
+                        EGL14.EGL_NONE
+                };
+                EGLContext candidateContext = EGL14.eglCreateContext(
+                        display, candidateConfig, EGL14.EGL_NO_CONTEXT,
+                        contextAttributes, 0);
+                if (candidateContext != null
+                        && candidateContext != EGL14.EGL_NO_CONTEXT) {
+                    config = candidateConfig;
+                    eglContext = candidateContext;
+                    clientVersion = candidateVersion;
+                    break;
+                }
+                lastEglError = EGL14.eglGetError();
+            }
+            if (config == null || eglContext == null
+                    || eglContext == EGL14.EGL_NO_CONTEXT) {
                 result.put("available", false);
-                result.put("error", "eglCreateContext failed: 0x"
-                        + Integer.toHexString(EGL14.eglGetError()));
+                result.put("error", "No usable GLES context; last EGL error: 0x"
+                        + Integer.toHexString(lastEglError));
                 return result;
             }
 

@@ -108,11 +108,17 @@ mod tests {
     }
 
     #[test]
-    fn jvm_arguments_use_only_conservative_cross_version_flags() {
-        let args = build_jvm_args(21, 8192, 4096, false).unwrap();
-        assert!(args.iter().any(|arg| arg.starts_with("-Xmx")));
-        assert!(args.iter().any(|arg| arg == "-XX:+UseG1GC"));
-        assert!(!args.iter().any(|arg| arg.contains("AlwaysPreTouch")));
+    fn jvm_arguments_are_bounded_and_leave_gc_to_the_runtime() {
+        for java_major in [8, 17, 21, 25] {
+            let args = build_jvm_args(java_major, 8192, 4096, false).unwrap();
+            assert!(args.iter().any(|arg| arg.starts_with("-Xmx")));
+            assert!(args.iter().any(|arg| arg.starts_with("-Xms")));
+            assert!(args.iter().any(|arg| arg == "-Djava.awt.headless=true"));
+            assert!(!args.iter().any(|arg| arg.contains("UseG1GC")));
+            assert!(!args.iter().any(|arg| arg.contains("MaxGCPauseMillis")));
+            assert!(!args.iter().any(|arg| arg.contains("ParallelRefProcEnabled")));
+            assert!(!args.iter().any(|arg| arg.contains("AlwaysPreTouch")));
+        }
         assert!(build_jvm_args(26, 8192, 4096, false).is_err());
     }
 }

@@ -32,7 +32,7 @@ pub fn build_vanilla_launch_spec(
     let metadata: Value = serde_json::from_str(metadata_json)
         .map_err(|error| format!("Invalid Mojang metadata: {error}"))?;
     let plan: Value = serde_json::from_str(plan_json)
-        .map_err(|error| format!("Invalid Nexus install plan: {error}"))?;
+        .map_err(|error| format!("Invalid Underskye install plan: {error}"))?;
 
     if plan.get("ok").and_then(Value::as_bool) != Some(true) {
         return Err("The Vanilla install plan is not marked as ready.".to_owned());
@@ -41,7 +41,7 @@ pub fn build_vanilla_launch_spec(
     let version = string_field(&plan, "versionId")?;
     let metadata_version = string_field(&metadata, "id")?;
     if metadata_version != version {
-        return Err("Mojang metadata and Nexus install plan refer to different versions.".to_owned());
+        return Err("Mojang metadata and Underskye install plan refer to different versions.".to_owned());
     }
     if !valid_version_id(&version) {
         return Err("Minecraft version identifier is invalid.".to_owned());
@@ -108,7 +108,7 @@ pub fn build_vanilla_launch_spec(
         ("library_directory", paths.library_dir),
         ("classpath", paths.classpath),
         ("classpath_separator", ":"),
-        ("launcher_name", "NexusClient"),
+        ("launcher_name", "UnderskyeLauncher"),
         ("launcher_version", "0.1.0"),
     ];
 
@@ -272,7 +272,7 @@ fn argument_value(item: &Value, os: &str, arch: &str) -> Result<Option<Vec<Strin
                     }
                     let expected = expected.as_bool()
                         .ok_or("Minecraft feature rule is invalid.")?;
-                    // NexusClient currently launches without demo, custom-resolution
+                    // Underskye currently launches without demo, custom-resolution
                     // or quick-play flags. Their values are therefore false.
                     matches &= !expected;
                 }
@@ -328,7 +328,7 @@ mod tests {
 
     fn player() -> Player<'static> {
         Player {
-            name: "NexusPlayer",
+            name: "UnderskyePlayer",
             uuid: "0123456789abcdef0123456789abcdef",
             access_token: "0",
         }
@@ -352,7 +352,7 @@ mod tests {
         let result = build_vanilla_launch_spec(&metadata, plan(), &paths(), &player()).unwrap();
         assert_eq!(result["launchState"], "planned_not_started");
         assert!(result["jvmArgs"][0].as_str().unwrap().contains("/tmp"));
-        assert_eq!(result["gameArgs"][1], "NexusPlayer");
+        assert_eq!(result["gameArgs"][1], "UnderskyePlayer");
         assert_eq!(result["gameArgs"][3], "1.21.4");
     }
 
@@ -386,7 +386,7 @@ mod tests {
 
         let result = build_vanilla_launch_spec(&metadata, plan(), &p, &player()).unwrap();
         let arguments = result["gameArgs"].as_array().unwrap();
-        assert_eq!(arguments[1], "NexusPlayer");
+        assert_eq!(arguments[1], "UnderskyePlayer");
         assert_eq!(arguments[3], "0123456789abcdef0123456789abcdef");
         assert_eq!(arguments[5], "00000000-0000-0000-0000-000000000000");
         assert_eq!(arguments[7], "0");

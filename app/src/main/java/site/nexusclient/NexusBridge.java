@@ -58,6 +58,8 @@ public final class NexusBridge {
     private final Context context;
     private final WebView webView;
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
+    private final Object fileCommitLock = new Object();
+    private final Object runtimeInstallLock = new Object();
 
     public NexusBridge(Context context, WebView webView) {
         this.context = context.getApplicationContext();
@@ -99,17 +101,42 @@ public final class NexusBridge {
                     return;
                 }
 
-                partial = new File(destination.getAbsolutePath() + ".part");
+                partial = new File(destination.getAbsolutePath() + ".part-" + java.util.UUID.randomUUID());
                 downloadTo(rawUrl, partial, requestId);
                 String actualSha1 = sha1Of(partial);
                 if (!expectedSha1.equalsIgnoreCase(actualSha1)) {
                     throw new IllegalStateException("Checksum verification failed. The incomplete file was rejected.");
                 }
-                if (destination.exists() && !destination.delete()) {
-                    throw new IllegalStateException("Could not replace the previous file.");
-                }
-                if (!partial.renameTo(destination)) {
-                    throw new IllegalStateException("Could not finalize the downloaded file.");
+
+                synchronized (fileCommitLock) {
+                    if (destination.exists() && !destination.isFile()) {
+                        throw new IllegalStateException("The destination exists but is not a regular file.");
+                    }
+                    // Another request may have completed the same verified file
+                    // while this request was downloading it.
+                    if (destination.isFile()
+                            && expectedSha1.equalsIgnoreCase(sha1Of(destination))) {
+                        partial.delete();
+                        sendResult(requestId, true, destination.getAbsolutePath(), "");
+                        return;
+                    }
+
+                    File backup = new File(destination.getAbsolutePath()
+                            + ".previous-" + java.util.UUID.randomUUID());
+                    boolean backedUp = false;
+                    if (destination.exists()) {
+                        if (!destination.renameTo(backup)) {
+                            throw new IllegalStateException("Could not preserve the previous file.");
+                        }
+                        backedUp = true;
+                    }
+                    if (!partial.renameTo(destination)) {
+                        if (backedUp && !backup.renameTo(destination)) {
+                            throw new IllegalStateException("Could not restore the previous file after an update failure.");
+                        }
+                        throw new IllegalStateException("Could not finalize the downloaded file.");
+                    }
+                    if (backedUp) backup.delete();
                 }
                 sendResult(requestId, true, destination.getAbsolutePath(), "");
             } catch (Exception error) {
@@ -128,10 +155,11 @@ public final class NexusBridge {
         if (requestId == null || requestId.length() > 80 || version == null
                 || !version.matches("8|17|21|25")) return;
         executor.execute(() -> {
-            File archive = null;
-            File staging = null;
-            try {
-                String abi = runtimeArchitecture();
+            synchronized (runtimeInstallLock) {
+                File archive = null;
+                File staging = null;
+                try {
+                    String abi = runtimeArchitecture();
                 if (abi == null) {
                     throw new IllegalStateException("No compatible Android runtime architecture was found.");
                 }
@@ -200,11 +228,12 @@ public final class NexusBridge {
                 deleteTree(backup);
                 deleteTree(staging);
                 sendResult(requestId, true, destination.getAbsolutePath(), "");
-            } catch (Exception error) {
-                if (staging != null) deleteTree(staging);
-                sendResult(requestId, false, "", safeMessage(error));
-            } finally {
-                if (archive != null && archive.exists()) archive.delete();
+                } catch (Exception error) {
+                    if (staging != null) deleteTree(staging);
+                    sendResult(requestId, false, "", safeMessage(error));
+                } finally {
+                    if (archive != null && archive.exists()) archive.delete();
+                }
             }
         });
     }

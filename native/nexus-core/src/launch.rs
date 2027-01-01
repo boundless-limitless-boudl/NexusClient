@@ -245,6 +245,70 @@ mod tests {
     }
 
     #[test]
+    fn resolves_offline_auth_and_display_placeholders() {
+        let metadata = serde_json::json!({
+            "type":"release",
+            "arguments":{
+                "game":[
+                    "--username","${auth_player_name}",
+                    "--uuid","${auth_uuid}",
+                    "--clientId","${clientid}",
+                    "--xuid","${auth_xuid}",
+                    "--userProperties","${user_properties}",
+                    "--width","${resolution_width}",
+                    "--height","${resolution_height}",
+                    "--assets","${game_assets}"
+                ]
+            }
+        }).to_string();
+        let plan = serde_json::json!({
+            "ok":true,"versionId":"1.21.4","mainClass":"net.minecraft.client.main.Main"
+        }).to_string();
+        let paths = LaunchPaths {
+            game_dir:"/g", assets_dir:"/g/assets", asset_index:"19",
+            natives_dir:"/g/natives", classpath:"/g/client.jar:/g/library.jar",
+            library_dir:"/g/libraries", host_os:"linux", host_arch:"aarch64"
+        };
+        let player = Player {
+            name:"NexusPlayer",
+            uuid:"0123456789abcdef0123456789abcdef",
+            access_token:"0"
+        };
+        let result = build_vanilla_launch_spec(&metadata, &plan, &paths, &player).unwrap();
+        let arguments = result["gameArgs"].as_array().unwrap();
+        assert_eq!(arguments[1], "NexusPlayer");
+        assert_eq!(arguments[3], "0123456789abcdef0123456789abcdef");
+        assert_eq!(arguments[5], "00000000-0000-0000-0000-000000000000");
+        assert_eq!(arguments[7], "0");
+        assert_eq!(arguments[9], "{}");
+        assert_eq!(arguments[11], "854");
+        assert_eq!(arguments[13], "480");
+        assert_eq!(arguments[15], "/g/assets");
+    }
+
+    #[test]
+    fn rejects_unknown_launch_placeholders_instead_of_passing_them_to_minecraft() {
+        let metadata = serde_json::json!({
+            "arguments":{"game":["--unsupported","${unknown_placeholder}"]}
+        }).to_string();
+        let plan = serde_json::json!({
+            "ok":true,"versionId":"1.21.4","mainClass":"net.minecraft.client.main.Main"
+        }).to_string();
+        let paths = LaunchPaths {
+            game_dir:"/g", assets_dir:"/a", asset_index:"1",
+            natives_dir:"/n", classpath:"/c", library_dir:"/l",
+            host_os:"linux", host_arch:"aarch64"
+        };
+        let player = Player {
+            name:"NexusPlayer",
+            uuid:"0123456789abcdef0123456789abcdef",
+            access_token:"0"
+        };
+        let error = build_vanilla_launch_spec(&metadata, &plan, &paths, &player).unwrap_err();
+        assert!(error.contains("unknown_placeholder"));
+    }
+
+    #[test]
     fn rejects_invalid_player_and_unready_plan() {
         let metadata = r#"{"arguments":{"game":["--demo"]}}"#;
         let plan = r#"{"ok":false}"#;

@@ -15,7 +15,7 @@ pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeBackendInfo(
     env: JNIEnv,
     _class: JClass,
 ) -> jstring {
-    let info = "Nexus Rust Backend 0.2.0 | JNI active | adaptive JVM profile available | Minecraft launch pipeline pending";
+    let info = "Underskye Rust Backend 0.2.0 | JNI active | adaptive JVM profile available | Minecraft launch pipeline pending";
     match env.new_string(info) {
         Ok(value) => value.into_raw(),
         Err(_) => std::ptr::null_mut(),

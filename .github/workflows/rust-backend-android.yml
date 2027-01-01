@@ -1,4 +1,4 @@
-name: Build Nexus Rust Android backend
+name: Build Underskye Rust Android backend
 
 on:
   push:

@@ -1,4 +1,4 @@
-package site.nexusclient;
+package site.underskye;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -9,10 +9,10 @@ import android.webkit.WebViewClient;
 import android.util.Log;
 
 public final class MainActivity extends Activity {
-    private static final String TAG = "NexusClient";
+    private static final String TAG = "Underskye Launcher";
 
     private WebView webView;
-    private NexusBridge nexusBridge;
+    private UnderskyeBridge nexusBridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,14 +53,14 @@ public final class MainActivity extends Activity {
             }
         });
 
-        nexusBridge = new NexusBridge(this, webView);
-        webView.addJavascriptInterface(nexusBridge, "NexusBridge");
+        nexusBridge = new UnderskyeBridge(this, webView);
+        webView.addJavascriptInterface(nexusBridge, "UnderskyeBridge");
         webView.setWebChromeClient(new WebChromeClient());
 
         setContentView(webView);
         Log.i(TAG, NexusRustBackend.backendInfo());
-        Log.i(TAG, "Nexus JVM host available: " + NexusJvmHost.isAvailable());
-        Log.i(TAG, "Nexus JVM host status: " + NexusJvmHost.status());
+        Log.i(TAG, "Underskye JVM host available: " + NexusJvmHost.isAvailable());
+        Log.i(TAG, "Underskye JVM host status: " + NexusJvmHost.status());
         Log.i(TAG, "Java 21 performance profile (reference only): "
                 + NexusRustBackend.recommendedJvmArgs(this, 21));
         webView.loadUrl("file:///android_asset/ui-prototype/index.html");
@@ -94,7 +94,7 @@ public final class MainActivity extends Activity {
             nexusBridge = null;
         }
         if (webView != null) {
-            webView.removeJavascriptInterface("NexusBridge");
+            webView.removeJavascriptInterface("UnderskyeBridge");
             webView.stopLoading();
             webView.destroy();
             webView = null;

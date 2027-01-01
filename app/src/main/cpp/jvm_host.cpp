@@ -14,7 +14,7 @@
 
 namespace {
 
-constexpr char kTag[] = "NexusJvmHost";
+constexpr char kTag[] = "UnderskyeJvmHost";
 constexpr std::size_t kMaxPathLength = 4096;
 constexpr std::size_t kMaxClasspathLength = 512 * 1024;
 constexpr std::size_t kMaxArgumentLength = 32768;
@@ -217,7 +217,6 @@ void RunGuestJvm(
     optionStorage.push_back("-Duser.home=" + gameDirectory);
     optionStorage.push_back("-Duser.dir=" + gameDirectory);
     optionStorage.push_back("-Dfile.encoding=UTF-8");
-    optionStorage.push_back("-Djava.awt.headless=true");
     optionStorage.insert(optionStorage.end(), vmArguments.begin(), vmArguments.end());
 
     std::vector<JavaVMOption> options;

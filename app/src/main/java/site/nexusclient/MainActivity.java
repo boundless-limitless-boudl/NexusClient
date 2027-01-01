@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
         nexusBridge = new NexusBridge(this, webView);
         webView.addJavascriptInterface(nexusBridge, "NexusBridge");
         webView.setWebChromeClient(new WebChromeClient());
-        setContentView(webView);
+        setContentView(webView);\n        android.util.Log.i("NexusClient", NexusRustBackend.backendInfo());
         webView.loadUrl("file:///android_asset/ui-prototype/index.html");
     }
 

@@ -36,6 +36,15 @@ android {
         targetSdk = 28
         versionCode = 1
         versionName = "1.0.0"
+
+        ndk {
+            abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17")
+            }
+        }
     }
 
     signingConfigs {

@@ -1,0 +1,41 @@
+name: Build Nexus Rust Android backend
+
+on:
+  push:
+    branches:
+      - ui/nexus-glass-dashboard
+    paths:
+      - "native/nexus-core/**"
+      - "app/src/main/java/site/nexusclient/NexusRustBackend.java"
+      - ".github/workflows/rust-backend-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ndk;27.2.12479018
+      - name: Install Rust toolchain and Android targets
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          cargo install cargo-ndk --locked
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path native/nexus-core/Cargo.toml
+      - name: Build Android native libraries
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 -o app/src/main/jniLibs build --release --manifest-path native/nexus-core/Cargo.toml
+      - name: Upload Rust backend libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-rust-android-libraries
+          path: app/src/main/jniLibs
+          if-no-files-found: error
+          retention-days: 14

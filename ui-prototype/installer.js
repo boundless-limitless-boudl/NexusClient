@@ -74,6 +74,22 @@
     });
   }
 
+  function nativeRequest(method, args) {
+    if (!window.NexusBridge || typeof window.NexusBridge[method] !== "function") {
+      return Promise.reject(new Error("This native NexusClient feature is not available in the current build."));
+    }
+    return new Promise((resolve, reject) => {
+      const id = nextRequestId();
+      state.pending.set(id, { resolve, reject, progress: null });
+      try {
+        window.NexusBridge[method](...args, id);
+      } catch (error) {
+        state.pending.delete(id);
+        reject(error);
+      }
+    });
+  }
+
   function downloadFile(url, path, sha1, progress) {
     if (!window.NexusBridge || typeof window.NexusBridge.downloadFile !== "function") {
       return Promise.reject(new Error("File downloads are available in the Android app build."));
@@ -88,6 +104,159 @@
         reject(error);
       }
     });
+  }
+
+  async function inspectVanillaMetadata(metadata) {
+    const raw = await nativeRequest("inspectVersionMetadata", [JSON.stringify(metadata)]);
+    let plan;
+    try { plan = JSON.parse(raw); }
+    catch (_) { throw new Error("Rust metadata resolver returned invalid JSON."); }
+    if (!plan || plan.ok !== true) {
+      throw new Error(plan && plan.error ? plan.error : "Rust rejected the Minecraft version metadata.");
+    }
+    return plan;
+  }
+
+  function updateInstallProgress(done, total, label) {
+    const count = Math.max(1, total);
+    const percent = Math.max(0, Math.min(100, Math.floor(done * 100 / count)));
+    $("download-progress-bar").style.width = percent + "%";
+    $("download-progress-text").textContent =
+      (label || "Preparing vanilla files") + " · " + done.toLocaleString() +
+      " / " + total.toLocaleString() + " files";
+  }
+
+  async function runLimited(items, limit, worker) {
+    let cursor = 0;
+    let firstError = null;
+    const workerCount = Math.min(Math.max(1, limit), items.length);
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (!firstError) {
+        const index = cursor++;
+        if (index >= items.length) return;
+        try {
+          await worker(items[index], index);
+        } catch (error) {
+          firstError = error;
+          throw error;
+        }
+      }
+    });
+    await Promise.all(workers);
+  }
+
+  async function buildVanillaInstallTasks(plan, metadata) {
+    const versionId = plan.versionId;
+    if (versionId !== state.selectedVersion.id) {
+      throw new Error("Mojang metadata version ID does not match the selected version.");
+    }
+    if (state.selectedLoader.id !== "vanilla") {
+      throw new Error("Only Vanilla installation is wired to the independent Rust resolver right now.");
+    }
+    if (!plan.client || !plan.assetIndex || !Array.isArray(plan.libraries)
+        || !Array.isArray(plan.skippedDesktopNativeLibraries)) {
+      throw new Error("Rust returned an incomplete vanilla install plan.");
+    }
+
+    await nativeRequest("writeText", [
+      "versions/" + versionId + "/" + versionId + ".json",
+      JSON.stringify(metadata)
+    ]);
+    await nativeRequest("writeText", [
+      "versions/" + versionId + "/nexus-plan.json",
+      JSON.stringify(plan)
+    ]);
+
+    const tasks = [
+      {
+        label: "Minecraft client",
+        url: plan.client.url,
+        path: plan.client.path,
+        sha1: plan.client.sha1
+      },
+      {
+        label: "Asset index",
+        url: plan.assetIndex.url,
+        path: plan.assetIndex.path,
+        sha1: plan.assetIndex.sha1
+      }
+    ];
+
+    plan.libraries.forEach((library) => {
+      if (!library || typeof library.url !== "string"
+          || typeof library.path !== "string"
+          || !/^[0-9a-f]{40}$/i.test(library.sha1 || "")) {
+        throw new Error("Rust returned an invalid library artifact entry.");
+      }
+      tasks.push({
+        label: "Library",
+        url: library.url,
+        path: library.path,
+        sha1: library.sha1
+      });
+    });
+
+    if (tasks.length > 2050) throw new Error("Vanilla metadata contains too many download tasks.");
+    let completed = 0;
+    updateInstallProgress(completed, tasks.length, "Downloading client, index and libraries");
+    await runLimited(tasks, 3, async (task) => {
+      await downloadFile(task.url, task.path, task.sha1);
+      completed += 1;
+      updateInstallProgress(completed, tasks.length, "Downloading client, index and libraries");
+    });
+
+    const assetIndexText = await nativeRequest("readText", [plan.assetIndex.path]);
+    let assetIndex;
+    try { assetIndex = JSON.parse(assetIndexText); }
+    catch (_) { throw new Error("The verified asset index contains invalid JSON."); }
+    const objects = assetIndex && assetIndex.objects;
+    if (!objects || typeof objects !== "object" || Array.isArray(objects)) {
+      throw new Error("The verified asset index has no valid objects map.");
+    }
+
+    const assetEntries = Object.entries(objects);
+    if (assetEntries.length > 50000) {
+      throw new Error("The asset index contains an unexpectedly large number of objects.");
+    }
+
+    let totalAssetBytes = 0;
+    const assetTasks = assetEntries.map(([logicalName, entry]) => {
+      const hash = entry && entry.hash;
+      const size = entry && entry.size;
+      if (!/^[0-9a-f]{40}$/i.test(hash || "")
+          || !Number.isSafeInteger(size) || size <= 0 || size > 512 * 1024 * 1024) {
+        throw new Error("The asset index contains an invalid object entry: " + logicalName);
+      }
+      totalAssetBytes += size;
+      if (!Number.isSafeInteger(totalAssetBytes) || totalAssetBytes > 4 * 1024 * 1024 * 1024) {
+        throw new Error("The total asset download size exceeds the safety limit.");
+      }
+      const prefix = hash.slice(0, 2).toLowerCase();
+      const normalizedHash = hash.toLowerCase();
+      return {
+        url: "https://resources.download.minecraft.net/" + prefix + "/" + normalizedHash,
+        path: "assets/objects/" + prefix + "/" + normalizedHash,
+        sha1: normalizedHash
+      };
+    });
+
+    const allTasks = assetTasks;
+    const allTaskCount = completed + allTasks.length;
+    updateInstallProgress(completed, allTaskCount, "Downloading Minecraft assets");
+    await runLimited(allTasks, 3, async (task) => {
+      await downloadFile(task.url, task.path, task.sha1);
+      completed += 1;
+      updateInstallProgress(completed, allTaskCount, "Downloading Minecraft assets");
+    });
+
+    return {
+      versionId,
+      clientPath: plan.client.path,
+      assetIndexPath: plan.assetIndex.path,
+      libraryCount: plan.libraries.length,
+      assetCount: assetTasks.length,
+      skippedDesktopNativeLibraries: plan.skippedDesktopNativeLibraries
+    };
   }
 
   async function requestJson(url) {
@@ -328,9 +497,9 @@
     $("install-summary").textContent =
       "Minecraft " + state.selectedVersion.id + " · " + title +
       (result.version && result.version !== "Official" ? " " + result.version : "");
-    $("install-details").textContent =
-      "NexusClient will download and verify the official Minecraft client JAR. " +
-      "The full library, asset, native renderer, and loader installation pipeline is still being integrated; this file alone is not a playable installation.";
+    $("install-details").textContent = id === "vanilla"
+      ? "Nexus Rust will resolve the official version metadata, then NexusClient will verify the client JAR, Java libraries and asset files. Android graphics and JVM launch are separate steps and are not ready yet."
+      : "This loader can be browsed, but its dependency installation and launch integration are not ready. Select Vanilla for the verified file-preparation pipeline.";
     $("download-client-button").disabled = false;
     $("download-progress").hidden = true;
     $("download-result").hidden = true;
@@ -342,37 +511,48 @@
     if (!version || !state.selectedLoader) return;
     const button = $("download-client-button");
     button.disabled = true;
-    button.textContent = "Loading version metadata…";
+    button.textContent = "Reading official version metadata…";
     $("download-result").hidden = true;
+    $("download-result").className = "download-result";
     $("download-progress").hidden = false;
     $("download-progress-bar").style.width = "0%";
-    $("download-progress-text").textContent = "Getting the official file details…";
+    $("download-progress-text").textContent = "Fetching Mojang metadata…";
+
     try {
-      const metadata = await requestJson(version.url);
-      const client = metadata && metadata.downloads && metadata.downloads.client;
-      if (!client || !client.url || !/^[0-9a-f]{40}$/i.test(client.sha1 || "")) {
-        throw new Error("Mojang did not provide a verified client download for this version.");
+      if (state.selectedLoader.id !== "vanilla") {
+        throw new Error("Only Vanilla has the complete Rust metadata and verified file-preparation path in this build.");
       }
-      const path = "versions/" + version.id + "/" + version.id + ".jar";
-      button.textContent = "Downloading client…";
-      const savedPath = await downloadFile(client.url, path, client.sha1, (received, total) => {
-        const percent = total > 0 ? Math.min(100, Math.floor(received * 100 / total)) : 0;
-        $("download-progress-bar").style.width = percent + "%";
-        $("download-progress-text").textContent = total > 0
-          ? (received / 1048576).toFixed(1) + " / " + (total / 1048576).toFixed(1) + " MB"
-          : (received / 1048576).toFixed(1) + " MB downloaded";
-      });
+
+      const metadata = await requestJson(version.url);
+      button.textContent = "Resolving files in Rust…";
+      const plan = await inspectVanillaMetadata(metadata);
+      if (plan.versionId !== version.id) {
+        throw new Error("Version metadata identity mismatch.");
+      }
+      if (![8, 17, 21, 25].includes(Number(plan.javaRuntime))) {
+        throw new Error("Rust selected an unsupported Java runtime.");
+      }
+
+      button.textContent = "Preparing Vanilla files…";
+      const installed = await buildVanillaInstallTasks(plan, metadata);
       $("download-progress-bar").style.width = "100%";
-      $("download-progress-text").textContent = "SHA-1 verified.";
-      $("download-result").textContent = "Client JAR saved and verified: " + savedPath;
+      $("download-progress-text").textContent = "All listed files passed SHA-1 verification.";
+      const nativeWarning = installed.skippedDesktopNativeLibraries.length
+        ? " Desktop-native libraries were intentionally not installed for Android."
+        : "";
+      $("download-result").textContent =
+        "Minecraft " + installed.versionId + " file set prepared and verified. Java "
+        + plan.javaRuntime + " is required; " + installed.libraryCount + " libraries and "
+        + installed.assetCount.toLocaleString() + " assets are ready." + nativeWarning
+        + " The game is not playable yet: Android renderer, native-window/input bridge, and JVM_CreateJavaVM launch are still pending.";
       $("download-result").hidden = false;
     } catch (error) {
-      $("download-result").textContent = "Download failed: " + error.message;
+      $("download-result").textContent = "Installation failed: " + error.message;
       $("download-result").hidden = false;
       $("download-result").className = "download-result error";
     } finally {
       button.disabled = false;
-      button.textContent = "Download client JAR";
+      button.textContent = "Prepare Vanilla files";
     }
   }
 

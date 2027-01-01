@@ -2,6 +2,7 @@ package site.nexusclient;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.os.Build;
 
 /** JNI entry point for NexusClient's independently developed Rust backend. */
 public final class NexusRustBackend {
@@ -61,6 +62,48 @@ public final class NexusRustBackend {
         }
     }
 
+    /**
+     * Returns a JSON result from Rust. Host OS is reported as Linux because
+     * the Android OpenJDK port uses Linux-compatible Minecraft library rules.
+     */
+    public static String inspectVersionMetadata(String metadataJson) {
+        if (!AVAILABLE) {
+            return "{\"ok\":false,\"error\":\"Nexus Rust backend is unavailable.\"}";
+        }
+        if (metadataJson == null || metadataJson.length() > 16 * 1024 * 1024) {
+            return "{\"ok\":false,\"error\":\"Version metadata is missing or too large.\"}";
+        }
+
+        String abi = Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0
+                ? Build.SUPPORTED_ABIS[0] : "";
+        String arch;
+        switch (abi) {
+            case "arm64-v8a":
+                arch = "aarch64";
+                break;
+            case "armeabi-v7a":
+                arch = "arm";
+                break;
+            case "x86":
+                arch = "x86";
+                break;
+            case "x86_64":
+                arch = "x86_64";
+                break;
+            default:
+                return "{\"ok\":false,\"error\":\"Unsupported Android ABI for metadata resolution.\"}";
+        }
+
+        try {
+            return nativeInspectVersionMetadata(metadataJson, "linux", arch);
+        } catch (RuntimeException error) {
+            String message = error.getMessage() == null
+                    ? "Native metadata resolution failed."
+                    : error.getMessage().replace("\\", "\\\\").replace("\"", "\\\"");
+            return "{\"ok\":false,\"error\":\"" + message + "\"}";
+        }
+    }
+
     private static native String nativeBackendInfo();
 
     private static native String nativeBuildJvmArgs(
@@ -68,4 +111,9 @@ public final class NexusRustBackend {
             int availableRamMb,
             boolean lowRamDevice,
             int javaMajor);
+
+    private static native String nativeInspectVersionMetadata(
+            String metadataJson,
+            String hostOs,
+            String hostArch);
 }

@@ -153,12 +153,16 @@ fn argument_value(item: &Value, os: &str, arch: &str) -> Result<Option<Vec<Strin
             }
             if let Some(features) = rule.get("features").and_then(Value::as_object) {
                 for (feature, expected) in features {
-                    let actual = matches!(feature.as_str(),
+                    if !matches!(feature.as_str(),
                         "is_demo_user" | "has_custom_resolution" | "has_quick_plays_support"
                         | "is_quick_play_singleplayer" | "is_quick_play_multiplayer"
-                        | "is_quick_play_realms");
+                        | "is_quick_play_realms") {
+                        return Err("Unknown Minecraft launch feature is not supported.".to_owned());
+                    }
                     let expected = expected.as_bool().ok_or("Minecraft feature rule is invalid.")?;
-                    matches &= actual == expected;
+                    // NexusClient currently launches without demo, custom-resolution
+                    // or quick-play flags. Their values are therefore false.
+                    matches &= !expected;
                 }
             }
             if matches {

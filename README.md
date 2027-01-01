@@ -5,9 +5,9 @@ NexusClient is an independent Android launcher project. It is not a fork or rebr
 ## Architecture
 
 - **Android application:** Nexus Glass interface, settings, downloads, runtime installation, and Android lifecycle.
-- **Nexus Rust backend:** An independently developed JNI library. The current native layer exposes backend status, Java-runtime selection rules, and a conservative memory-aware JVM argument profile.
-- **Minecraft execution:** Minecraft Java Edition itself remains Java. Rust is intended to own version resolution, verified file preparation, classpath/native setup, JVM startup, and process lifecycle. The actual game launch path is not implemented yet.
-- **Graphics:** A separate Android-compatible renderer and native-window/input bridge are still required. A Java runtime alone cannot render Minecraft on Android. Renderer selection must account for GPU/API capabilities and driver behavior.
+- **Nexus Rust backend:** An independently developed JNI library for strict Mojang metadata resolution, verified install planning, launch-argument construction, and conservative memory-aware JVM recommendations.
+- **Minecraft execution:** Minecraft Java Edition itself remains Java. Rust owns metadata resolution and launch planning. An Android NDK guest-JVM host now provides a separate, one-shot `JNI_CreateJavaVM` integration layer, but it is not yet connected to the PLAY action or validated on physical devices.
+- **Graphics:** The Android LWJGL/GLFW compatibility layer, native-window/surface lifecycle, input bridge, audio path, and Minecraft-compatible OpenGL rendering path are not implemented yet. The JVM host alone cannot display or play Minecraft. Renderer selection must account for GPU/API capabilities and driver behavior.
 - **Accounts:** Offline, Ely.by, and Microsoft authentication remain planned integrations.
 
 ## Current implementation status
@@ -22,13 +22,22 @@ NexusClient is an independent Android launcher project. It is not a fork or rebr
 - The UI can browse Minecraft versions and download the official client JAR, but a complete vanilla installation and launch pipeline is still pending.
 - No FPS target is claimed until the renderer and game have been tested on physical devices over sustained sessions.
 
+
+## Guest JVM host milestone (not yet game-playable)
+
+- The Android NDK builds `libnexus_runtime.so` for ARM64, ARM32, x86, and x86_64. The library validates paths and arguments, loads an extracted Android HotSpot `libjvm.so`, resolves `JNI_CreateJavaVM`, and invokes a Java main entry point on a dedicated native thread.
+- The guest VM is deliberately one-shot per Android app process. HotSpot must not be treated like a restartable child process; a new game session currently requires restarting the app process.
+- The host has not been exercised on the user's physical Android device yet. CI compilation does not prove that the vendor linker, the selected JRE, or `JNI_CreateJavaVM` will initialize successfully on every Android build.
+- The JVM host is not wired to the PLAY button. Minecraft cannot be launched yet because the Android LWJGL/GLFW libraries and compatible window, EGL/OpenGL, input, and audio integration are still missing. Desktop native classifiers are not valid substitutes for Android binaries.
+- Do not interpret a successful APK build or Java runtime installation as proof that Minecraft is playable. The first playability milestone requires a real Android render surface and input loop, followed by a sustained in-game test on physical hardware.
+
 ## Performance goals
 
 The first target is a stable vanilla baseline: bounded heap sizing, low-allocation launcher-side work, verified/cached game files, a renderer matched to device capabilities, frame pacing, lifecycle-safe surface handling, and thermal soak testing. JVM flags alone cannot guarantee higher FPS.
 
 ## Build checks
 
-The Android CI workflow validates the UI, tests the Rust backend, cross-compiles all four Android ABIs, verifies the native libraries are packaged in the APK, and builds the debug APK.
+The Android CI workflow validates the UI, tests the Rust backend, cross-compiles the Rust and guest-JVM native libraries for all four Android ABIs, verifies that both libraries are packaged in the APK, and builds the debug APK.
 
 ## Licensing and trademarks
 

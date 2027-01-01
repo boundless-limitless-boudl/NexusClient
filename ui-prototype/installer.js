@@ -602,32 +602,6 @@
     });
   }
 
-  function setupRuntimeIntro() {
-    const gate = $("runtime-onboarding");
-    if (!gate) return;
-    let status = { ready: false, message: "No Android Java runtime is installed." };
-    try {
-      if (window.NexusBridge && typeof window.NexusBridge.getRuntimeStatus === "function") {
-        status = JSON.parse(window.NexusBridge.getRuntimeStatus());
-      }
-    } catch (_) {}
-    $("runtime-onboarding-status").textContent = status.ready
-      ? "An Android Java runtime is already detected."
-      : "No Android Java runtime is installed. A desktop Java download will not work on Android.";
-    $("runtime-onboarding-note").textContent = status.ready
-      ? "You can continue to the launcher."
-      : "The Android runtime installer is not available in this build yet. Version browsing and client-JAR downloads are available; launching Minecraft still requires the runtime and game engine.";
-    try {
-      if (localStorage.getItem("nexus.runtime.intro.seen") !== "true") gate.hidden = false;
-    } catch (_) {
-      gate.hidden = false;
-    }
-    $("runtime-onboarding-continue").addEventListener("click", () => {
-      gate.hidden = true;
-      try { localStorage.setItem("nexus.runtime.intro.seen", "true"); } catch (_) {}
-    });
-  }
-
   function setupControls() {
     $("version-search").addEventListener("input", renderVersions);
     $("version-filter").addEventListener("change", renderVersions);
@@ -646,7 +620,6 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     setupNavigation();
-    setupRuntimeIntro();
     setupControls();
   });
 })();

@@ -1,6 +1,6 @@
-# NexusClient UI Prototype
+# Underskye Launcher UI Prototype
 
-This folder contains the first independently authored visual prototype for the NexusClient Android launcher.
+This folder contains the first independently authored visual prototype for the Underskye Launcher Android launcher.
 
 ## Open the preview
 

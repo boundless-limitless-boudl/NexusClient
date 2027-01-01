@@ -92,7 +92,7 @@ pub fn build_vanilla_launch_spec(
     if let Some(arguments) = metadata.get("arguments").and_then(Value::as_object) {
         if let Some(items) = arguments.get("game").and_then(Value::as_array) {
             for item in items {
-                if let Some(value) = argument_value(item, "linux", "x86_64")? {
+                if let Some(value) = argument_value(item, paths.host_os, paths.host_arch)? {
                     game_args.extend(value.into_iter().map(|arg| replace(&arg)));
                 }
             }
@@ -216,7 +216,9 @@ mod tests {
             asset_index:"17",
             natives_dir:"/data/user/0/site.nexusclient/files/nexusclient/natives/1.21.4",
             classpath:"/libs/a.jar:/versions/1.21.4/1.21.4.jar",
-            library_dir:"/libs"
+            library_dir:"/libs",
+            host_os:"linux",
+            host_arch:"x86_64"
         };
         let player = Player { name:"NexusPlayer", uuid:"0123456789abcdef0123456789abcdef", access_token:"0" };
         let result = build_vanilla_launch_spec(&metadata, &plan, &paths, &player).unwrap();
@@ -230,8 +232,11 @@ mod tests {
     fn rejects_invalid_player_and_unready_plan() {
         let metadata = r#"{"arguments":{"game":["--demo"]}}"#;
         let plan = r#"{"ok":false}"#;
-        let paths = LaunchPaths { game_dir:"/g", assets_dir:"/a", asset_index:"1",
-            natives_dir:"/n", classpath:"/c", library_dir:"/l" };
+        let paths = LaunchPaths {
+            game_dir:"/g", assets_dir:"/a", asset_index:"1",
+            natives_dir:"/n", classpath:"/c", library_dir:"/l",
+            host_os:"linux", host_arch:"x86_64"
+        };
         let player = Player { name:"bad name", uuid:"bad", access_token:"0" };
         assert!(build_vanilla_launch_spec(metadata, plan, &paths, &player).is_err());
     }

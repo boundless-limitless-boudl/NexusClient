@@ -266,6 +266,19 @@ public final class NexusBridge {
     }
 
     @JavascriptInterface
+    public void probeGraphics(String requestId) {
+        if (requestId == null || requestId.length() > 80) return;
+        executor.execute(() -> {
+            try {
+                String profile = NexusGraphicsProfile.collect(context);
+                sendResult(requestId, true, profile, "");
+            } catch (RuntimeException error) {
+                sendResult(requestId, false, "", safeMessage(error));
+            }
+        });
+    }
+
+    @JavascriptInterface
     public String getRuntimeStatus() {
         String abi = runtimeArchitecture();
         File runtimeDir = new File(new File(context.getFilesDir(), "nexusclient"), "runtimes");

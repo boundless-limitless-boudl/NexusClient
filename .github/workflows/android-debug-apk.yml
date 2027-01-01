@@ -25,7 +25,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018
+          packages: platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1
       - name: Install Rust and Android targets
         run: |
           rustup toolchain install stable --profile minimal
@@ -55,6 +55,7 @@ jobs:
           test -s "$APK"
           for abi in arm64-v8a armeabi-v7a x86 x86_64; do
             unzip -l "$APK" "lib/$abi/libnexus_core.so" | grep -q "lib/$abi/libnexus_core.so"
+            unzip -l "$APK" "lib/$abi/libnexus_runtime.so" | grep -q "lib/$abi/libnexus_runtime.so"
           done
       - name: Upload APK
         uses: actions/upload-artifact@v4

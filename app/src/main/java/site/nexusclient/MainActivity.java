@@ -1,4 +1,4 @@
-package site.underskye;
+package site.nexusclient;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -12,7 +12,7 @@ public final class MainActivity extends Activity {
     private static final String TAG = "Underskye Launcher";
 
     private WebView webView;
-    private UnderskyeBridge nexusBridge;
+    private NexusBridge nexusBridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,8 +53,8 @@ public final class MainActivity extends Activity {
             }
         });
 
-        nexusBridge = new UnderskyeBridge(this, webView);
-        webView.addJavascriptInterface(nexusBridge, "UnderskyeBridge");
+        nexusBridge = new NexusBridge(this, webView);
+        webView.addJavascriptInterface(nexusBridge, "NexusBridge");
         webView.setWebChromeClient(new WebChromeClient());
 
         setContentView(webView);
@@ -94,7 +94,7 @@ public final class MainActivity extends Activity {
             nexusBridge = null;
         }
         if (webView != null) {
-            webView.removeJavascriptInterface("UnderskyeBridge");
+            webView.removeJavascriptInterface("NexusBridge");
             webView.stopLoading();
             webView.destroy();
             webView = null;

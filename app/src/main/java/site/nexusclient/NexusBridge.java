@@ -266,6 +266,52 @@ public final class NexusBridge {
     }
 
     @JavascriptInterface
+    public void inspectVersionMetadata(String metadataJson, String requestId) {
+        if (requestId == null || requestId.length() > 80
+                || metadataJson == null || metadataJson.length() > MAX_TEXT_BYTES) return;
+        executor.execute(() -> {
+            try {
+                String result = NexusRustBackend.inspectVersionMetadata(metadataJson);
+                sendResult(requestId, true, result, "");
+            } catch (RuntimeException error) {
+                sendResult(requestId, false, "", safeMessage(error));
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void readText(String relativePath, String requestId) {
+        if (requestId == null || requestId.length() > 80
+                || relativePath == null || relativePath.length() > 512) return;
+        executor.execute(() -> {
+            try {
+                File source = resolveInsideApp(relativePath);
+                if (!source.isFile()) {
+                    throw new IllegalStateException("Requested metadata file does not exist.");
+                }
+                if (source.length() > MAX_TEXT_BYTES) {
+                    throw new IllegalStateException("Requested metadata file exceeds the text size limit.");
+                }
+                try (InputStream input = new java.io.FileInputStream(source);
+                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[16384];
+                    int read;
+                    while ((read = input.read(buffer)) != -1) {
+                        if (output.size() + read > MAX_TEXT_BYTES) {
+                            throw new IllegalStateException("Requested metadata file exceeded the text size limit.");
+                        }
+                        output.write(buffer, 0, read);
+                    }
+                    sendResult(requestId, true,
+                            new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8), "");
+                }
+            } catch (Exception error) {
+                sendResult(requestId, false, "", safeMessage(error));
+            }
+        });
+    }
+
+    @JavascriptInterface
     public void probeGraphics(String requestId) {
         if (requestId == null || requestId.length() > 80) return;
         executor.execute(() -> {

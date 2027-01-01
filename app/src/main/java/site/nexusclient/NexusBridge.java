@@ -691,14 +691,14 @@ public final class NexusBridge {
     }
 
     private void sendResult(String requestId, boolean success, String payload, String error) {
-        String script = "window.NexusNative&&window.NexusNative.onRequestResult("
+        String script = "window.UnderskyeNative&&window.UnderskyeNative.onRequestResult("
                 + JSONObject.quote(requestId) + "," + success + ","
                 + JSONObject.quote(payload) + "," + JSONObject.quote(error) + ");";
         webView.post(() -> webView.evaluateJavascript(script, null));
     }
 
     private void sendProgress(String requestId, long received, long total) {
-        String script = "window.NexusNative&&window.NexusNative.onDownloadProgress("
+        String script = "window.UnderskyeNative&&window.UnderskyeNative.onDownloadProgress("
                 + JSONObject.quote(requestId) + "," + received + "," + total + ");";
         webView.post(() -> webView.evaluateJavascript(script, null));
     }

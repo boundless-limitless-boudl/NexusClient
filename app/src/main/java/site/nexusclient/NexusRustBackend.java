@@ -104,6 +104,48 @@ public final class NexusRustBackend {
         }
     }
 
+    /**
+     * Builds a validated Vanilla launch specification. This is not a game
+     * execution method; the Android graphics backend is still required.
+     */
+    public static String buildVanillaLaunchSpec(
+            String metadataJson,
+            String planJson,
+            String gameDir,
+            String assetsDir,
+            String assetIndex,
+            String nativesDir,
+            String classpath,
+            String libraryDir,
+            String playerName,
+            String playerUuid,
+            String accessToken) {
+        if (!AVAILABLE) return "{\\"ok\\":false,\\"error\\":\\"Nexus Rust backend is unavailable.\\"}";
+        try {
+            return nativeBuildVanillaLaunchSpec(
+                    metadataJson, planJson, gameDir, assetsDir, assetIndex,
+                    nativesDir, classpath, libraryDir, playerName, playerUuid, accessToken);
+        } catch (RuntimeException error) {
+            String message = error.getMessage() == null
+                    ? "Vanilla launch planning failed."
+                    : error.getMessage().replace("\\\\", "\\\\\\\\").replace("\\\"", "\\\\\\\"");
+            return "{\\"ok\\":false,\\"error\\":\\"" + message + "\\"}";
+        }
+    }
+
+    private static native String nativeBuildVanillaLaunchSpec(
+            String metadataJson,
+            String planJson,
+            String gameDir,
+            String assetsDir,
+            String assetIndex,
+            String nativesDir,
+            String classpath,
+            String libraryDir,
+            String playerName,
+            String playerUuid,
+            String accessToken);
+
     private static native String nativeBackendInfo();
 
     private static native String nativeBuildJvmArgs(

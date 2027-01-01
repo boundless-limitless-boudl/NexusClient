@@ -1,9 +1,10 @@
 #![deny(warnings)]
 
-use jni::objects::JClass;
+use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 
+pub mod metadata;
 pub mod performance;
 
 /// JNI health check. This reports the real implementation stage; it does not
@@ -54,14 +55,54 @@ pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeBuildJvmArgs
     }
 }
 
-/// Maps a Minecraft Java requirement to a supported runtime family.
-/// Unknown future majors are rejected instead of silently choosing Java 25.
+/// Resolves a Mojang version JSON document into a verified vanilla
+/// download/classpath plan. This does not start the JVM or game renderer.
+#[no_mangle]
+pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeInspectVersionMetadata(
+    mut env: JNIEnv,
+    _class: JClass,
+    metadata_json: JString,
+    host_os: JString,
+    host_arch: JString,
+) -> jstring {
+    let parse_input = (|| -> Result<String, String> {
+        let metadata: String = env
+            .get_string(&metadata_json)
+            .map_err(|error| format!("Could not read metadata string: {error}"))?
+            .into();
+        let os: String = env
+            .get_string(&host_os)
+            .map_err(|error| format!("Could not read host OS: {error}"))?
+            .into();
+        let arch: String = env
+            .get_string(&host_arch)
+            .map_err(|error| format!("Could not read host architecture: {error}"))?
+            .into();
+        let host = metadata::HostPlatform { os, arch };
+        match metadata::resolve_vanilla_metadata(&metadata, &host) {
+            Ok(plan) => Ok(plan.to_string()),
+            Err(message) => Ok(serde_json::json!({"ok": false, "error": message}).to_string()),
+        }
+    })();
+
+    let response = match parse_input {
+        Ok(value) => value,
+        Err(message) => serde_json::json!({"ok": false, "error": message}).to_string(),
+    };
+    match env.new_string(response) {
+        Ok(value) => value.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+/// Maps a Minecraft Java minimum requirement to the smallest supported
+/// runtime family that satisfies it. Unsupported future requirements fail closed.
 pub fn required_java(major: u32) -> Option<u32> {
     match major {
-        1..=16 => Some(8),
-        17..=20 => Some(17),
-        21..=24 => Some(21),
-        25 => Some(25),
+        1..=8 => Some(8),
+        9..=17 => Some(17),
+        18..=21 => Some(21),
+        22..=25 => Some(25),
         _ => None,
     }
 }
@@ -74,11 +115,13 @@ mod tests {
     #[test]
     fn java_runtime_mapping_rejects_unknown_majors() {
         assert_eq!(required_java(8), Some(8));
-        assert_eq!(required_java(16), Some(8));
+        assert_eq!(required_java(8), Some(8));
+        assert_eq!(required_java(9), Some(17));
+        assert_eq!(required_java(16), Some(17));
         assert_eq!(required_java(17), Some(17));
-        assert_eq!(required_java(20), Some(17));
+        assert_eq!(required_java(18), Some(21));
         assert_eq!(required_java(21), Some(21));
-        assert_eq!(required_java(24), Some(21));
+        assert_eq!(required_java(22), Some(25));
         assert_eq!(required_java(25), Some(25));
         assert_eq!(required_java(0), None);
         assert_eq!(required_java(26), None);

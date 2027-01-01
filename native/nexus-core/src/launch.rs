@@ -67,7 +67,7 @@ pub fn build_vanilla_launch_spec(
     let replace = |input: &str| -> String {
         let mut output = input.to_owned();
         for (key, value) in values {
-            output = output.replace(&format!("${{key}}"), value);
+            output = output.replace(&format!("${{{key}}}"), value);
         }
         output
     };

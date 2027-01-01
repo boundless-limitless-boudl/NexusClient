@@ -118,8 +118,6 @@ public final class NexusRustBackend {
             String nativesDir,
             String classpath,
             String libraryDir,
-            String hostOs,
-            String hostArch,
             String playerName,
             String playerUuid,
             String accessToken) {

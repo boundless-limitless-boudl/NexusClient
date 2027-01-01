@@ -34,6 +34,8 @@ public final class NexusBridge {
     private static final int READ_TIMEOUT_MS = 45000;
     private static final int MAX_TEXT_BYTES = 16 * 1024 * 1024;
     private static final long MAX_DOWNLOAD_BYTES = 2L * 1024L * 1024L * 1024L;
+    private static final long MAX_RUNTIME_EXPANDED_BYTES = 1024L * 1024L * 1024L;
+    private static final int MAX_RUNTIME_ENTRIES = 250000;
 
     private static final Set<String> ALLOWED_HOSTS = new HashSet<>(Arrays.asList(
             "piston-meta.mojang.com",
@@ -267,6 +269,7 @@ public final class NexusBridge {
         String canonicalRoot = destination.getCanonicalPath();
         String rootPath = canonicalRoot + File.separator;
         long expanded = 0L;
+        int entryCount = 0;
         try (InputStream file = new java.io.FileInputStream(archive);
              org.tukaani.xz.XZInputStream xz = new org.tukaani.xz.XZInputStream(file);
              org.apache.commons.compress.archivers.tar.TarArchiveInputStream tar =
@@ -274,8 +277,12 @@ public final class NexusBridge {
             org.apache.commons.compress.archivers.tar.TarArchiveEntry entry;
             byte[] buffer = new byte[65536];
             while ((entry = tar.getNextTarEntry()) != null) {
+                if (++entryCount > MAX_RUNTIME_ENTRIES) {
+                    throw new IllegalStateException("Runtime archive contains too many entries.");
+                }
                 String name = entry.getName();
-                if (name == null || name.isEmpty() || name.startsWith("/") || name.contains("\\\\")) {
+                if (name == null || name.isEmpty() || name.startsWith("/")
+                        || name.indexOf((char) 92) >= 0 || name.indexOf((char) 0) >= 0) {
                     throw new SecurityException("The runtime archive contains an invalid path.");
                 }
                 File target = new File(destination, name).getCanonicalFile();
@@ -307,8 +314,11 @@ public final class NexusBridge {
                     continue;
                 }
                 if (!entry.isFile()) continue;
-                expanded += entry.getSize();
-                if (expanded > 1024L * 1024L * 1024L) throw new IllegalStateException("Runtime archive exceeded the extraction size limit.");
+                long entrySize = entry.getSize();
+                if (entrySize < 0L || entrySize > MAX_RUNTIME_EXPANDED_BYTES - expanded) {
+                    throw new IllegalStateException("Runtime archive exceeded the extraction size limit.");
+                }
+                expanded += entrySize;
                 try (FileOutputStream output = new FileOutputStream(target, false)) {
                     int read;
                     while ((read = tar.read(buffer)) != -1) output.write(buffer, 0, read);
@@ -333,10 +343,22 @@ public final class NexusBridge {
     }
 
     private void deleteTree(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteTree(child);
-        file.delete();
+        if (file == null) return;
+        try {
+            android.system.StructStat stat = android.system.Os.lstat(file.getAbsolutePath());
+            int type = stat.st_mode & android.system.OsConstants.S_IFMT;
+            if (type == android.system.OsConstants.S_IFDIR) {
+                File[] children = file.listFiles();
+                if (children != null) {
+                    for (File child : children) deleteTree(child);
+                }
+            }
+            // lstat does not follow symbolic links, so symlinks are unlinked
+            // rather than recursively traversed.
+            file.delete();
+        } catch (android.system.ErrnoException ignored) {
+            // The path no longer exists or cannot be inspected; do not follow it.
+        }
     }
 
     private byte[] requestBytes(String rawUrl, int limit) throws Exception {
@@ -438,7 +460,7 @@ public final class NexusBridge {
 
     private File resolveInsideApp(String relativePath) throws Exception {
         if (relativePath == null || relativePath.trim().isEmpty()
-                || relativePath.startsWith("/") || relativePath.contains("\\")
+                || relativePath.startsWith("/") || relativePath.indexOf((char) 92) >= 0
                 || relativePath.matches("^[A-Za-z]:.*")) {
             throw new SecurityException("Invalid destination path.");
         }

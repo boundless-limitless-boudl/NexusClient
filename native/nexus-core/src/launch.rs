@@ -115,11 +115,11 @@ pub fn build_vanilla_launch_spec(
     let replace = |input: &str| -> Result<String, String> {
         let mut output = input.to_owned();
         for (key, value) in values {
-            output = output.replace(&format!("\${{{key}}}"), value);
+            output = output.replace(&format!("${{{key}}}"), value);
         }
-        if let Some(placeholder) = output.split("\${").nth(1) {
+        if let Some(placeholder) = output.split("${").nth(1) {
             let name = placeholder.split('}').next().unwrap_or("unknown");
-            return Err(format!("Unsupported Minecraft launch placeholder: \${{{name}}}"));
+            return Err(format!("Unsupported Minecraft launch placeholder: ${{{name}}}"));
         }
         Ok(output)
     };
@@ -344,8 +344,8 @@ mod tests {
             "id": "1.21.4",
             "type": "release",
             "arguments": {
-                "jvm": ["-Djava.io.tmpdir=\${game_directory}/tmp"],
-                "game": ["--username", "\${auth_player_name}", "--version", "\${version_name}"]
+                "jvm": ["-Djava.io.tmpdir=${game_directory}/tmp"],
+                "game": ["--username", "${auth_player_name}", "--version", "${version_name}"]
             }
         }).to_string();
 
@@ -363,14 +363,14 @@ mod tests {
             "type": "release",
             "arguments": {
                 "game": [
-                    "--username", "\${auth_player_name}",
-                    "--uuid", "\${auth_uuid}",
-                    "--clientId", "\${clientid}",
-                    "--xuid", "\${auth_xuid}",
-                    "--userProperties", "\${user_properties}",
-                    "--width", "\${resolution_width}",
-                    "--height", "\${resolution_height}",
-                    "--assets", "\${game_assets}"
+                    "--username", "${auth_player_name}",
+                    "--uuid", "${auth_uuid}",
+                    "--clientId", "${clientid}",
+                    "--xuid", "${auth_xuid}",
+                    "--userProperties", "${user_properties}",
+                    "--width", "${resolution_width}",
+                    "--height", "${resolution_height}",
+                    "--assets", "${game_assets}"
                 ]
             }
         }).to_string();
@@ -400,7 +400,7 @@ mod tests {
     fn rejects_unknown_launch_placeholders() {
         let metadata = serde_json::json!({
             "id": "1.21.4",
-            "arguments": {"game": ["--unsupported", "\${unknown_placeholder}"]}
+            "arguments": {"game": ["--unsupported", "${unknown_placeholder}"]}
         }).to_string();
 
         let error = build_vanilla_launch_spec(&metadata, plan(), &paths(), &player()).unwrap_err();
@@ -411,7 +411,7 @@ mod tests {
     fn rejects_metadata_for_a_different_version() {
         let metadata = serde_json::json!({
             "id": "1.21.5",
-            "arguments": {"game": ["--username", "\${auth_player_name}"]}
+            "arguments": {"game": ["--username", "${auth_player_name}"]}
         }).to_string();
 
         let error = build_vanilla_launch_spec(&metadata, plan(), &paths(), &player()).unwrap_err();
@@ -422,7 +422,7 @@ mod tests {
     fn rejects_path_traversal_and_invalid_main_classes() {
         let metadata = serde_json::json!({
             "id": "1.21.4",
-            "arguments": {"game": ["--username", "\${auth_player_name}"]}
+            "arguments": {"game": ["--username", "${auth_player_name}"]}
         }).to_string();
         let mut unsafe_paths = paths();
         unsafe_paths.classpath = "/libs/../outside.jar";

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090a0d">
-  <meta name="description" content="NexusClient Android Minecraft launcher.">
-  <title>NexusClient</title>
+  <meta name="description" content="Underskye Launcher Android Minecraft launcher.">
+  <title>Underskye Launcher</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./installer.css">
 </head>
@@ -16,9 +16,9 @@
   <div class="app-shell">
     <aside class="sidebar glass">
       <div class="brand-row">
-        <a class="brand" href="#" aria-label="Nexus home">
+        <a class="brand" href="#" aria-label="Underskye home">
           <span class="brand-symbol">N</span>
-          <span class="brand-name">NexusClient</span>
+          <span class="brand-name">Underskye Launcher</span>
         </a>
       </div>
 
@@ -63,7 +63,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="footer-title">NexusClient Launcher</div>
+        <div class="footer-title">Underskye Launcher Launcher</div>
         <div class="footer-version">v1.0.0</div>
         <div class="ready-state"><span class="ready-dot"></span> Ready to configure</div>
       </div>
@@ -237,7 +237,7 @@
 
       <section class="settings-page" id="settings-page" hidden aria-label="Launcher settings">
         <div class="settings-heading">
-          <div><p class="eyebrow">NEXUS CONFIGURATION</p><h2>Settings</h2><p class="welcome-subtitle">Make NexusClient feel like yours.</p></div>
+          <div><p class="eyebrow">UNDERSKYE CONFIGURATION</p><h2>Settings</h2><p class="welcome-subtitle">Make Underskye Launcher feel like yours.</p></div>
         </div>
         <div class="settings-layout">
           <nav class="settings-nav glass" aria-label="Settings categories">
@@ -260,8 +260,8 @@
               <p class="settings-note">Resolution choices are UI preferences for now; actual rendering changes require the game engine.</p>
             </section>
             <section class="settings-panel" data-settings-panel="launcher" hidden>
-              <div class="panel-heading"><div><span class="section-kicker">PERSONALIZATION</span><h3>Launcher</h3><p>Customize the NexusClient experience.</p></div></div>
-              <div class="setting-row"><div><strong>Launcher theme</strong><small>Choose the interface color style.</small></div><select id="launcher-theme" class="settings-select"><option value="dark">Nexus Dark</option><option value="midnight">Midnight Blue</option><option value="light">Light</option></select></div>
+              <div class="panel-heading"><div><span class="section-kicker">PERSONALIZATION</span><h3>Launcher</h3><p>Customize the Underskye Launcher experience.</p></div></div>
+              <div class="setting-row"><div><strong>Launcher theme</strong><small>Choose the interface color style.</small></div><select id="launcher-theme" class="settings-select"><option value="dark">Underskye Dark</option><option value="midnight">Midnight Blue</option><option value="light">Light</option></select></div>
               <div class="setting-block"><div><strong>Custom background</strong><small>Use an image or video as the launcher background.</small></div><div class="file-actions"><label class="file-button" for="background-file">Choose image</label><input id="background-file" type="file" accept="image/*" hidden><label class="file-button secondary" for="background-video">Choose video</label><input id="background-video" type="file" accept="video/*" hidden><button class="text-button" id="clear-background" type="button">Reset</button></div><p class="file-name" id="background-name">No custom background selected</p></div>
               <div class="setting-row"><div><strong>Background audio</strong><small>Allow audio from a selected background video.</small></div><label class="switch"><input id="background-audio" type="checkbox"><span></span></label></div>
               <div class="setting-row"><div><strong>Background motion</strong><small>Play video backgrounds when selected.</small></div><label class="switch"><input id="background-motion" type="checkbox" checked><span></span></label></div>
@@ -269,7 +269,7 @@
             <section class="settings-panel" data-settings-panel="java" hidden>
               <div class="panel-heading"><div><span class="section-kicker">RUNTIME</span><h3>Java</h3><p>Configure the Java environment used by Minecraft.</p></div></div>
               <div class="setting-row"><div><strong>Java runtime</strong><small>Select the runtime version for the active instance.</small></div><select id="java-runtime" class="settings-select"><option value="8">Java 8 · Legacy</option><option value="17">Java 17 · Minecraft 1.17–1.20.4</option><option value="21" selected>Java 21 · Minecraft 1.20.5–1.21.x</option><option value="25">Java 25 · Newer releases</option></select></div>
-              <div class="setting-block"><div><strong>Android runtime status</strong><small>Nexus downloads the matching Android ABI: ARM64, ARM32, x86 or x86_64.</small></div><p id="java-runtime-state" class="settings-note">Runtime status has not been checked.</p><button class="runtime-settings-download" id="runtime-settings-download" type="button">Download selected Java</button></div>
+              <div class="setting-block"><div><strong>Android runtime status</strong><small>Underskye downloads the matching Android ABI: ARM64, ARM32, x86 or x86_64.</small></div><p id="java-runtime-state" class="settings-note">Runtime status has not been checked.</p><button class="runtime-settings-download" id="runtime-settings-download" type="button">Download selected Java</button></div>
               <div class="setting-block"><div><strong>JVM Arguments</strong><small>Custom arguments passed to the Java Virtual Machine. Leave empty to use runtime defaults.</small></div><textarea id="jvm-arguments" class="jvm-editor" rows="5" spellcheck="false" placeholder="Leave empty to use default runtime arguments..."></textarea><p class="settings-note">No custom arguments are added by default.</p></div>
             </section>
             <section class="settings-panel" data-settings-panel="extra" hidden>
@@ -290,7 +290,7 @@
 
   <dialog class="account-dialog glass" id="account-dialog">
     <div class="dialog-header">
-      <div><span class="dialog-kicker">NEXUS ACCOUNT MANAGER</span><h2 id="dialog-title">Choose sign-in method</h2></div>
+      <div><span class="dialog-kicker">UNDERSKYE ACCOUNT MANAGER</span><h2 id="dialog-title">Choose sign-in method</h2></div>
       <button type="button" class="dialog-close" id="dialog-close" aria-label="Close">×</button>
     </div>
     <div class="method-list" id="method-list">
@@ -327,12 +327,12 @@
       <div class="runtime-onboarding-mark">N</div>
       <p class="eyebrow">FIRST-TIME SETUP</p>
       <h2>Java Runtime Required</h2>
-      <p>Minecraft Java Edition needs an Android-compatible Java runtime. Desktop Java installers are not compatible with Android, so NexusClient checks for the correct runtime before game launch.</p>
+      <p>Minecraft Java Edition needs an Android-compatible Java runtime. Desktop Java installers are not compatible with Android, so Underskye Launcher checks for the correct runtime before game launch.</p>
       <div class="runtime-onboarding-status" id="runtime-onboarding-status">Checking Android Java runtime…</div>
-      <p class="runtime-onboarding-note" id="runtime-onboarding-note">Choose Java 8, 17, 21 or 25. Nexus selects a package that matches this device architecture.</p>
+      <p class="runtime-onboarding-note" id="runtime-onboarding-note">Choose Java 8, 17, 21 or 25. Underskye selects a package that matches this device architecture.</p>
       <div class="runtime-download-progress" id="runtime-download-progress" hidden><div class="runtime-download-track"><i id="runtime-download-bar"></i></div><span id="runtime-download-label">Preparing download…</span></div>
       <button class="runtime-onboarding-continue" id="runtime-download-button" type="button">Download Java 21</button>
-      <button class="runtime-onboarding-continue" id="runtime-onboarding-continue" type="button" disabled>Continue to NexusClient</button>
+      <button class="runtime-onboarding-continue" id="runtime-onboarding-continue" type="button" disabled>Continue to Underskye Launcher</button>
     </div>
   </section>
 

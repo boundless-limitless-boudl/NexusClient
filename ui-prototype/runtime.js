@@ -44,10 +44,10 @@
   window.UnderskyeNative = bridgeCallbacks;
 
   function parseStatus() {
-    if (!window.UnderskyeBridge || typeof window.UnderskyeBridge.getRuntimeStatus !== "function") {
+    if (!window.NexusBridge || typeof window.NexusBridge.getRuntimeStatus !== "function") {
       return { ready: false, installed: [], abi: "unknown", api: 0, message: "Open Underskye Launcher from the Android APK to install Java." };
     }
-    try { return JSON.parse(window.UnderskyeBridge.getRuntimeStatus()); }
+    try { return JSON.parse(window.NexusBridge.getRuntimeStatus()); }
     catch (_) { return { ready: false, installed: [], abi: "unknown", api: 0, message: "Could not read Android runtime status." }; }
   }
 
@@ -99,7 +99,7 @@
       settingsButton.disabled = activeDownload || queueRunning || !supported || selectedInstalled;
     }
 
-    if (!window.UnderskyeBridge) {
+    if (!window.NexusBridge) {
       if (statusNode) statusNode.textContent = "Java Runtime Required";
       if (noteNode) noteNode.textContent = "Runtime installation works inside the Underskye Launcher Android APK, not a browser preview.";
       if (overlay) overlay.hidden = false;
@@ -129,7 +129,7 @@
         reject,
         progress: (received, total) => setProgress(received, total, version)
       });
-      try { window.UnderskyeBridge.downloadRuntime(version, id); }
+      try { window.NexusBridge.downloadRuntime(version, id); }
       catch (error) {
         pending.delete(id);
         reject(error);
@@ -139,7 +139,7 @@
 
   async function downloadAllMissing() {
     if (queueRunning) return;
-    if (!window.UnderskyeBridge || typeof window.UnderskyeBridge.downloadRuntime !== "function") {
+    if (!window.NexusBridge || typeof window.NexusBridge.downloadRuntime !== "function") {
       refreshStatus();
       return;
     }

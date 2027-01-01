@@ -17,6 +17,7 @@ NexusClient is an independent Android launcher project. It is not a fork or rebr
 - Java runtime archives are selected by exact version and process ABI, checked against the GitHub release SHA-256 digest, and extracted with path containment checks.
 - The Rust native library is built for Android ARM64, ARM32, x86, and x86_64 in CI, then packaged into the APK.
 - The Rust memory profile is advisory only. It is not yet passed to a running Minecraft JVM.
+- The Android GPU probe can report EGL/OpenGL ES vendor, renderer, version, selected extensions, Android-advertised Vulkan feature levels, memory headroom, and display refresh rate. Vulkan device/extension enumeration and renderer selection are not implemented yet.
 - The UI can browse Minecraft versions and download the official client JAR, but a complete vanilla installation and launch pipeline is still pending.
 - No FPS target is claimed until the renderer and game have been tested on physical devices over sustained sessions.
 

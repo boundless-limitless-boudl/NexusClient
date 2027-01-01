@@ -146,7 +146,7 @@ public final class NexusRustBackend {
             result.put("error", message);
             return result.toString();
         } catch (org.json.JSONException ignored) {
-            return "{\\"ok\\":false,\\"error\\":\\"Launch planning failed.\\"}";
+            return "{\"ok\":false,\"error\":\"Launch planning failed.\"}";
         }
     }
 

@@ -4,7 +4,7 @@ Underskye Launcher is an independent Android launcher project. It is not a fork 
 
 ## Architecture
 
-- **Android application:** Nexus Glass interface, settings, downloads, runtime installation, and Android lifecycle.
+- **Android application:** Underskye Glass interface, settings, downloads, runtime installation, and Android lifecycle.
 - **Underskye Rust backend:** An independently developed JNI library for strict Mojang metadata resolution, verified install planning, launch-argument construction, and conservative memory-aware JVM recommendations.
 - **Minecraft execution:** Minecraft Java Edition itself remains Java. Rust owns metadata resolution and launch planning. An Android NDK guest-JVM host now provides a separate, one-shot `JNI_CreateJavaVM` integration layer, but it is not yet connected to the PLAY action or validated on physical devices.
 - **Graphics:** The Android LWJGL/GLFW compatibility layer, native-window/surface lifecycle, input bridge, audio path, and Minecraft-compatible OpenGL rendering path are not implemented yet. The JVM host alone cannot display or play Minecraft. Renderer selection must account for GPU/API capabilities and driver behavior.

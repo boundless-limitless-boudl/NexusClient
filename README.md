@@ -1,23 +1,33 @@
 # NexusClient
 
-NexusClient is an independent Android Minecraft launcher project, developed under its own project identity and codebase.
+NexusClient is an independent Android launcher project. It is not a fork or rebrand of another launcher.
 
 ## Architecture
 
-- **Android application:** Own Nexus Glass interface, navigation, account management, settings, downloads, and launcher workflows.
-- **Nexus Rust backend:** An independently developed Rust component responsible for game preparation, version and asset management, runtime integration, process lifecycle, and communication with the Android application.
-- **Minecraft execution:** The backend will integrate the appropriate Minecraft Java runtime and game files. Rust is the launcher backend/engine layer; this project does not claim that Mojang's Minecraft Java game code is rewritten in Rust.
-- **Accounts:** Planned support for Offline, Ely.by, and Microsoft authentication.
-- **Discord:** Planned optional Rich Presence and account/community integration.
+- **Android application:** Nexus Glass interface, settings, downloads, runtime installation, and Android lifecycle.
+- **Nexus Rust backend:** An independently developed JNI library. The current native layer exposes backend status, Java-runtime selection rules, and a conservative memory-aware JVM argument profile.
+- **Minecraft execution:** Minecraft Java Edition itself remains Java. Rust is intended to own version resolution, verified file preparation, classpath/native setup, JVM startup, and process lifecycle. The actual game launch path is not implemented yet.
+- **Graphics:** A separate Android-compatible renderer and native-window/input bridge are still required. A Java runtime alone cannot render Minecraft on Android. Renderer selection must account for GPU/API capabilities and driver behavior.
+- **Accounts:** Offline, Ely.by, and Microsoft authentication remain planned integrations.
 
-## Project status
+## Current implementation status
 
-The current `ui-prototype/` directory is a visual prototype only. Its controls are not yet connected to authentication, persistent storage, downloads, the Rust backend, or a working Minecraft launch flow.
+- The launcher UI prototype is packaged into the Android app.
+- The Android bridge downloads metadata and files from an explicit HTTPS host allowlist and verifies downloaded client files by SHA-1.
+- Java runtime archives are selected by exact version and process ABI, checked against the GitHub release SHA-256 digest, and extracted with path containment checks.
+- The Rust native library is built for Android ARM64, ARM32, x86, and x86_64 in CI, then packaged into the APK.
+- The Rust memory profile is advisory only. It is not yet passed to a running Minecraft JVM.
+- The UI can browse Minecraft versions and download the official client JAR, but a complete vanilla installation and launch pipeline is still pending.
+- No FPS target is claimed until the renderer and game have been tested on physical devices over sustained sessions.
 
-The repository currently contains no game engine or launcher backend implementation.
+## Performance goals
 
-## Licensing
+The first target is a stable vanilla baseline: bounded heap sizing, low-allocation launcher-side work, verified/cached game files, a renderer matched to device capabilities, frame pacing, lifecycle-safe surface handling, and thermal soak testing. JVM flags alone cannot guarantee higher FPS.
 
-A project license has not yet been selected. Until one is added, all rights are reserved by default. Do not redistribute or reuse this project's code without permission.
+## Build checks
 
-Minecraft is a trademark of Mojang AB. NexusClient is an independent community project and is not affiliated with or endorsed by Mojang or Microsoft.
+The Android CI workflow validates the UI, tests the Rust backend, cross-compiles all four Android ABIs, verifies the native libraries are packaged in the APK, and builds the debug APK.
+
+## Licensing and trademarks
+
+A project license has not yet been selected. Until one is added, all rights are reserved by default. Minecraft is a trademark of Mojang AB. NexusClient is an independent community project and is not affiliated with or endorsed by Mojang or Microsoft.

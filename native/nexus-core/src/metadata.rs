@@ -546,32 +546,35 @@ mod tests {
             .as_array_mut()
             .unwrap()
             .push(serde_json::json!({
-            "name": "org.example:windows-only:1.0",
-            "rules": [
-                {"action": "allow", "os": {"name": "windows"}}
-            ],
-            "downloads": {
-                "artifact": {
-                    "path": "org/example/windows/1.0/windows.jar",
-                    "url": "https://libraries.minecraft.net/windows.jar",
-                    "sha1": "dddddddddddddddddddddddddddddddddddddddd",
-                    "size": 100
-                }
-            }
-        }));
-        metadata["libraries"].as_array_mut().unwrap().push(serde_json::json!({
-            "name": "org.example:desktop-native:1.0",
-            "downloads": {
-                "classifiers": {
-                    "natives-linux": {
-                        "path": "org/example/native.jar",
-                        "url": "https://libraries.minecraft.net/native.jar",
-                        "sha1": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "name": "org.example:windows-only:1.0",
+                "rules": [
+                    {"action": "allow", "os": {"name": "windows"}}
+                ],
+                "downloads": {
+                    "artifact": {
+                        "path": "org/example/windows/1.0/windows.jar",
+                        "url": "https://libraries.minecraft.net/windows.jar",
+                        "sha1": "dddddddddddddddddddddddddddddddddddddddd",
                         "size": 100
                     }
                 }
-            }
-        }));
+            }));
+        metadata["libraries"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
+                "name": "org.example:desktop-native:1.0",
+                "downloads": {
+                    "classifiers": {
+                        "natives-linux": {
+                            "path": "org/example/native.jar",
+                            "url": "https://libraries.minecraft.net/native.jar",
+                            "sha1": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                            "size": 100
+                        }
+                    }
+                }
+            }));
         let result = resolve_vanilla_metadata(&metadata.to_string(), &host()).unwrap();
         assert_eq!(result["libraryCount"], 1);
         assert_eq!(

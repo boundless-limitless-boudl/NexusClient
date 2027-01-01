@@ -33,3 +33,18 @@ The Android CI workflow validates the UI, tests the Rust backend, cross-compiles
 ## Licensing and trademarks
 
 A project license has not yet been selected. Until one is added, all rights are reserved by default. Minecraft is a trademark of Mojang AB. NexusClient is an independent community project and is not affiliated with or endorsed by Mojang or Microsoft.
+
+## Android release signing
+
+Debug builds continue to use Android's debug signing configuration. Release builds are signed only when all four CI environment variables are provided:
+
+- `NEXUS_KEYSTORE_BASE64`: the release keystore file encoded as Base64.
+- `NEXUS_KEYSTORE_PASSWORD`: the keystore password.
+- `NEXUS_KEY_ALIAS`: the signing key alias.
+- `NEXUS_KEY_PASSWORD`: the signing key password.
+
+Add these as GitHub Actions repository secrets under **Settings → Secrets and variables → Actions**. Never commit the keystore, passwords, or encoded keystore data to the repository, and never paste them into chat or issue comments.
+
+To build a signed release, run **Actions → Build signed NexusClient release APK → Run workflow** after all four secrets have been configured. The workflow verifies the APK signature and checks that all four Rust ABI libraries are packaged before uploading the release artifact. If a secret is missing, the workflow stops before building.
+
+Keep a secure offline backup of the keystore and its passwords. Android app updates must be signed with the same signing identity; losing the keystore can prevent updates from installing over an existing release.

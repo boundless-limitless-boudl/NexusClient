@@ -57,10 +57,19 @@ pub fn resolve_vanilla_metadata(
         .get("downloads")
         .and_then(Value::as_object)
         .ok_or_else(|| "Version metadata is missing downloads.".to_owned())?;
+    let client_value = downloads
+        .get("client")
+        .ok_or_else(|| "Version metadata is missing downloads.client.".to_owned())?;
+    // Mojang's client download object has url/sha1/size but normally no path.
+    // The launcher owns the conventional version-specific destination.
+    let normalized_client = json!({
+        "path": "client.jar",
+        "url": client_value.get("url"),
+        "sha1": client_value.get("sha1"),
+        "size": client_value.get("size")
+    });
     let client = parse_artifact(
-        downloads
-            .get("client")
-            .ok_or_else(|| "Version metadata is missing downloads.client.".to_owned())?,
+        &normalized_client,
         "client",
         MAX_ARTIFACT_BYTES,
     )?;
@@ -113,6 +122,15 @@ pub fn resolve_vanilla_metadata(
 
         let downloads = library_object.get("downloads").and_then(Value::as_object);
         let artifact_value = downloads.and_then(|items| items.get("artifact"));
+        if downloads
+            .and_then(|items| items.get("classifiers"))
+            .and_then(Value::as_object)
+            .is_some()
+        {
+            // Preserve a diagnostic even when this Maven coordinate also has
+            // a pure-Java artifact that is safe to download on Android.
+            skipped_native_libraries.push(name.clone());
+        }
 
         if let Some(value) = artifact_value {
             let artifact = parse_artifact(value, &format!("library {name}"), MAX_ARTIFACT_BYTES)?;
@@ -133,13 +151,9 @@ pub fn resolve_vanilla_metadata(
                 "sha1": artifact.sha1,
                 "size": artifact.size
             }));
-        } else if downloads
-            .and_then(|items| items.get("classifiers"))
-            .and_then(Value::as_object)
-            .is_some()
-        {
-            // Desktop natives are deliberately not passed to Android. A future
-            // Android renderer/runtime adapter must resolve its own native set.
+        } else if !skipped_native_libraries.iter().any(|entry| entry == &name) {
+            // A classifiers-only coordinate is desktop-native-only in this
+            // resolver and must not be added to the Android classpath.
             skipped_native_libraries.push(name);
         }
     }
@@ -450,7 +464,6 @@ mod tests {
             "javaVersion": {"majorVersion": 21},
             "downloads": {
                 "client": {
-                    "path": "client.jar",
                     "url": "https://piston-data.mojang.com/client.jar",
                     "sha1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                     "size": 1000000

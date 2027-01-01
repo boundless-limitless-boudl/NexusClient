@@ -252,7 +252,7 @@ public final class NexusBridge {
         return null;
     }
 
-    private File findJvmLibrary(File root) {
+    static File findJvmLibrary(File root) {
         if (root == null || !root.isDirectory()) return null;
         final String canonicalRoot;
         try {
@@ -438,7 +438,7 @@ public final class NexusBridge {
         return result.toString();
     }
 
-    private void extractRuntimeArchive(File archive, File destination) throws Exception {
+    static void extractRuntimeArchive(File archive, File destination) throws Exception {
         String canonicalRoot = destination.getCanonicalPath();
         String rootPath = canonicalRoot + File.separator;
         long expanded = 0L;

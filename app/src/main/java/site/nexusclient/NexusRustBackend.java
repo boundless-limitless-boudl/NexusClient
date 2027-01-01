@@ -98,10 +98,8 @@ public final class NexusRustBackend {
         try {
             return nativeInspectVersionMetadata(metadataJson, "linux", arch);
         } catch (RuntimeException error) {
-            String message = error.getMessage() == null
-                    ? "Native metadata resolution failed."
-                    : error.getMessage().replace("\\", "\\\\").replace("\"", "\\\"");
-            return "{\"ok\":false,\"error\":\"" + message + "\"}";
+            return errorJson(error.getMessage() == null
+                    ? "Native metadata resolution failed." : error.getMessage());
         }
     }
 

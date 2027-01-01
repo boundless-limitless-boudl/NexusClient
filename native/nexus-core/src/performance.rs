@@ -31,8 +31,9 @@ pub fn recommend_heap_mb(
     (aligned_budget >= MIN_HEAP_MB).then_some(aligned_budget)
 }
 
-/// Builds a small, deliberately conservative baseline. Avoids experimental
-/// and vendor-specific flags that can make different Android JREs fail to boot.
+/// Builds a cross-version-safe baseline. Heap is bounded using live memory
+/// headroom, while collector selection is left to the tested HotSpot runtime.
+/// Do not force GC flags across all Android devices without sustained benchmarks.
 pub fn build_jvm_args(
     java_major: u32,
     total_ram_mb: u32,
@@ -50,9 +51,6 @@ pub fn build_jvm_args(
     Ok(vec![
         format!("-Xms{initial_heap_mb}M"),
         format!("-Xmx{heap_mb}M"),
-        "-XX:+UseG1GC".to_owned(),
-        "-XX:MaxGCPauseMillis=100".to_owned(),
-        "-XX:+ParallelRefProcEnabled".to_owned(),
         "-Djava.awt.headless=true".to_owned(),
         "-Dfile.encoding=UTF-8".to_owned(),
     ])

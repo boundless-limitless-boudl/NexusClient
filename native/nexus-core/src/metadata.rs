@@ -58,11 +58,7 @@ pub fn resolve_vanilla_metadata(metadata_json: &str, host: &HostPlatform) -> Res
         "sha1": client_value.get("sha1"),
         "size": client_value.get("size")
     });
-    let client = parse_artifact(
-        &normalized_client,
-        "client",
-        MAX_ARTIFACT_BYTES,
-    )?;
+    let client = parse_artifact(&normalized_client, "client", MAX_ARTIFACT_BYTES)?;
 
     let asset_index_value = root
         .get("assetIndex")
@@ -595,7 +591,8 @@ mod tests {
         assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
 
         let mut metadata: Value = serde_json::from_str(&valid_metadata()).unwrap();
-        metadata["downloads"]["client"]["url"] = Value::String("http://piston-data.mojang.com/client.jar".to_owned());
+        metadata["downloads"]["client"]["url"] =
+            Value::String("http://piston-data.mojang.com/client.jar".to_owned());
         assert!(resolve_vanilla_metadata(&metadata.to_string(), &host()).is_err());
     }
 
@@ -696,8 +693,7 @@ mod tests {
 
     #[test]
     fn parses_legacy_game_arguments_without_shell_execution() {
-        let args =
-            parse_legacy_arguments("--username \"Player One\" --accessToken abc").unwrap();
+        let args = parse_legacy_arguments("--username \"Player One\" --accessToken abc").unwrap();
         assert_eq!(
             args,
             vec!["--username", "Player One", "--accessToken", "abc"]

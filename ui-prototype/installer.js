@@ -558,7 +558,7 @@
         "Minecraft " + installed.versionId + " file set prepared and verified. Java "
         + plan.javaRuntime + " is required; " + installed.libraryCount + " libraries and "
         + installed.assetCount.toLocaleString() + " assets are ready." + nativeWarning
-        + " The game is not playable yet: Android renderer, native-window/input bridge, and JVM_CreateJavaVM launch are still pending.";
+        + " The game is not playable yet: the guest JVM host is implemented but not yet device-verified or connected to PLAY. An Android LWJGL/GLFW renderer, native-window/input bridge, Android-compatible graphics natives, and audio integration are still required.";
       $("download-result").hidden = false;
     } catch (error) {
       $("download-result").textContent = "Installation failed: " + error.message;

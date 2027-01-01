@@ -31,7 +31,7 @@
     return "nx-" + Date.now() + "-" + state.requestNumber;
   }
 
-  window.NexusNative = {
+  window.UnderskyeNative = {
     onRequestResult(id, success, payload, error) {
       const item = state.pending.get(id);
       if (!item) return;
@@ -51,12 +51,12 @@
       const id = nextRequestId();
       state.pending.set(id, { resolve, reject, progress: progress || null });
       try {
-        if (window.NexusBridge && typeof window.NexusBridge.fetchText === "function" && !progress) {
-          window.NexusBridge.fetchText(url, id);
+        if (window.UnderskyeBridge && typeof window.UnderskyeBridge.fetchText === "function" && !progress) {
+          window.UnderskyeBridge.fetchText(url, id);
           return;
         }
-        if (window.NexusBridge && typeof window.NexusBridge.fetchText === "function" && progress) {
-          window.NexusBridge.fetchText(url, id);
+        if (window.UnderskyeBridge && typeof window.UnderskyeBridge.fetchText === "function" && progress) {
+          window.UnderskyeBridge.fetchText(url, id);
           return;
         }
         fetch(url, { method: "GET", headers: { "Accept": "application/json, application/xml, */*" } })
@@ -75,14 +75,14 @@
   }
 
   function nativeRequest(method, args) {
-    if (!window.NexusBridge || typeof window.NexusBridge[method] !== "function") {
-      return Promise.reject(new Error("This native NexusClient feature is not available in the current build."));
+    if (!window.UnderskyeBridge || typeof window.UnderskyeBridge[method] !== "function") {
+      return Promise.reject(new Error("This native Underskye Launcher feature is not available in the current build."));
     }
     return new Promise((resolve, reject) => {
       const id = nextRequestId();
       state.pending.set(id, { resolve, reject, progress: null });
       try {
-        window.NexusBridge[method](...args, id);
+        window.UnderskyeBridge[method](...args, id);
       } catch (error) {
         state.pending.delete(id);
         reject(error);
@@ -91,14 +91,14 @@
   }
 
   function downloadFile(url, path, sha1, progress) {
-    if (!window.NexusBridge || typeof window.NexusBridge.downloadFile !== "function") {
+    if (!window.UnderskyeBridge || typeof window.UnderskyeBridge.downloadFile !== "function") {
       return Promise.reject(new Error("File downloads are available in the Android app build."));
     }
     return new Promise((resolve, reject) => {
       const id = nextRequestId();
       state.pending.set(id, { resolve, reject, progress: progress || null });
       try {
-        window.NexusBridge.downloadFile(url, path, sha1, id);
+        window.UnderskyeBridge.downloadFile(url, path, sha1, id);
       } catch (error) {
         state.pending.delete(id);
         reject(error);
@@ -282,7 +282,7 @@
   function getManifest() {
     if (state.manifest) return Promise.resolve(state.manifest);
     try {
-      const cached = JSON.parse(localStorage.getItem("nexus.manifest.cache") || "null");
+      const cached = JSON.parse(localStorage.getItem("underskye.manifest.cache") || "null");
       if (cached && cached.savedAt && Date.now() - cached.savedAt < 6 * 60 * 60 * 1000
           && cached.data && Array.isArray(cached.data.versions)) {
         state.manifest = cached.data;
@@ -295,7 +295,7 @@
       }
       state.manifest = data;
       try {
-        localStorage.setItem("nexus.manifest.cache", JSON.stringify({ savedAt: Date.now(), data }));
+        localStorage.setItem("underskye.manifest.cache", JSON.stringify({ savedAt: Date.now(), data }));
       } catch (_) {}
       return data;
     });
@@ -413,7 +413,7 @@
   async function getLoaderResults(gameVersion) {
     const results = {
       vanilla: { supported: true, version: "Official", detail: "Official Minecraft client" },
-      rust: { supported: false, version: "Unavailable", detail: "Nexus Rust Engine is not ready yet." },
+      rust: { supported: false, version: "Unavailable", detail: "Underskye Rust Engine is not ready yet." },
       fabric: { supported: false, version: "", detail: "Checking Fabric metadata…" },
       forge: { supported: false, version: "", detail: "Checking Forge metadata…" },
       neoforge: { supported: false, version: "", detail: "Checking NeoForge metadata…" },
@@ -466,7 +466,7 @@
     grid.textContent = "";
     const specs = [
       ["vanilla", "Vanilla", "Pure Minecraft Java Edition"],
-      ["rust", "Rust", "Nexus Rust Engine"],
+      ["rust", "Rust", "Underskye Rust Engine"],
       ["fabric", "Fabric", "Lightweight mod loader"],
       ["forge", "Forge", "Forge mod ecosystem"],
       ["neoforge", "NeoForge", "Modern Forge successor"],
@@ -493,7 +493,7 @@
     showMessage("Checking compatible loader versions for Minecraft " + gameVersion + "…", "loading");
     state.loaderResults = {
       vanilla: { supported: true, version: "Official", detail: "Official Minecraft client" },
-      rust: { supported: false, version: "Not available", detail: "Nexus Rust Engine is not ready yet." }
+      rust: { supported: false, version: "Not available", detail: "Underskye Rust Engine is not ready yet." }
     };
     renderLoaders();
     try {
@@ -512,7 +512,7 @@
       "Minecraft " + state.selectedVersion.id + " · " + title +
       (result.version && result.version !== "Official" ? " " + result.version : "");
     $("install-details").textContent = id === "vanilla"
-      ? "Nexus Rust will resolve the official version metadata, then NexusClient will verify the client JAR, Java libraries and asset files. Android graphics and JVM launch are separate steps and are not ready yet."
+      ? "Underskye Rust will resolve the official version metadata, then Underskye Launcher will verify the client JAR, Java libraries and asset files. Android graphics and JVM launch are separate steps and are not ready yet."
       : "This loader can be browsed, but its dependency installation and launch integration are not ready. Select Vanilla for the verified file-preparation pipeline.";
     $("download-client-button").disabled = false;
     $("download-progress").hidden = true;
@@ -607,7 +607,7 @@
     $("version-filter").addEventListener("change", renderVersions);
     $("refresh-versions").addEventListener("click", () => {
       state.manifest = null;
-      try { localStorage.removeItem("nexus.manifest.cache"); } catch (_) {}
+      try { localStorage.removeItem("underskye.manifest.cache"); } catch (_) {}
       loadVersions();
     });
     $("back-to-versions").addEventListener("click", () => showStep("version"));

@@ -21,7 +21,7 @@
   let installedVersions = [];
   let queueMessage = "";
 
-  const bridgeCallbacks = window.NexusNative || {};
+  const bridgeCallbacks = window.UnderskyeNative || {};
   const previousResult = bridgeCallbacks.onRequestResult;
   const previousProgress = bridgeCallbacks.onDownloadProgress;
 
@@ -41,13 +41,13 @@
     if (request && request.progress) request.progress(received, total);
     if (typeof previousProgress === "function") previousProgress(id, received, total);
   };
-  window.NexusNative = bridgeCallbacks;
+  window.UnderskyeNative = bridgeCallbacks;
 
   function parseStatus() {
-    if (!window.NexusBridge || typeof window.NexusBridge.getRuntimeStatus !== "function") {
-      return { ready: false, installed: [], abi: "unknown", api: 0, message: "Open NexusClient from the Android APK to install Java." };
+    if (!window.UnderskyeBridge || typeof window.UnderskyeBridge.getRuntimeStatus !== "function") {
+      return { ready: false, installed: [], abi: "unknown", api: 0, message: "Open Underskye Launcher from the Android APK to install Java." };
     }
-    try { return JSON.parse(window.NexusBridge.getRuntimeStatus()); }
+    try { return JSON.parse(window.UnderskyeBridge.getRuntimeStatus()); }
     catch (_) { return { ready: false, installed: [], abi: "unknown", api: 0, message: "Could not read Android runtime status." }; }
   }
 
@@ -99,9 +99,9 @@
       settingsButton.disabled = activeDownload || queueRunning || !supported || selectedInstalled;
     }
 
-    if (!window.NexusBridge) {
+    if (!window.UnderskyeBridge) {
       if (statusNode) statusNode.textContent = "Java Runtime Required";
-      if (noteNode) noteNode.textContent = "Runtime installation works inside the NexusClient Android APK, not a browser preview.";
+      if (noteNode) noteNode.textContent = "Runtime installation works inside the Underskye Launcher Android APK, not a browser preview.";
       if (overlay) overlay.hidden = false;
     } else if (!supported) {
       if (statusNode) statusNode.textContent = "Unsupported Android architecture";
@@ -109,14 +109,14 @@
       if (overlay) overlay.hidden = !runtimeReady;
     } else if (queueRunning) {
       if (statusNode) statusNode.textContent = "Installing Java runtimes in the background…";
-      if (noteNode) noteNode.textContent = "NexusClient remains usable while the remaining Java versions download. Keep the app open for the downloads to finish.";
+      if (noteNode) noteNode.textContent = "Underskye Launcher remains usable while the remaining Java versions download. Keep the app open for the downloads to finish.";
     } else if (runtimeReady) {
       if (statusNode) statusNode.textContent = "Java runtimes installed: " + installedVersions.join(", ");
       if (noteNode) noteNode.textContent = "Device architecture: " + info.abi + ". Missing versions can be retried from Settings → Java.";
       if (overlay) overlay.hidden = true;
     } else {
       if (statusNode) statusNode.textContent = "Java Runtime Required";
-      if (noteNode) noteNode.textContent = "Nexus will download Java 8, 17, 21 and 25 for " + info.abi + ".";
+      if (noteNode) noteNode.textContent = "Underskye will download Java 8, 17, 21 and 25 for " + info.abi + ".";
       if (overlay) overlay.hidden = false;
     }
   }
@@ -129,7 +129,7 @@
         reject,
         progress: (received, total) => setProgress(received, total, version)
       });
-      try { window.NexusBridge.downloadRuntime(version, id); }
+      try { window.UnderskyeBridge.downloadRuntime(version, id); }
       catch (error) {
         pending.delete(id);
         reject(error);
@@ -139,7 +139,7 @@
 
   async function downloadAllMissing() {
     if (queueRunning) return;
-    if (!window.NexusBridge || typeof window.NexusBridge.downloadRuntime !== "function") {
+    if (!window.UnderskyeBridge || typeof window.UnderskyeBridge.downloadRuntime !== "function") {
       refreshStatus();
       return;
     }
@@ -159,7 +159,7 @@
     for (let index = 0; index < missing.length; index += 1) {
       const version = missing[index];
       if (statusNode) statusNode.textContent = "Downloading Java " + version + " (" + (index + 1) + "/" + missing.length + ")…";
-      if (noteNode) noteNode.textContent = "Installing the Android-compatible Java " + version + " runtime. You can continue using NexusClient while this runs.";
+      if (noteNode) noteNode.textContent = "Installing the Android-compatible Java " + version + " runtime. You can continue using Underskye Launcher while this runs.";
       updateStatusText("Downloading Java " + version + " (" + (index + 1) + "/" + missing.length + ") · " + info.abi);
       if (progressNode) progressNode.hidden = false;
       progressBar.style.width = "0%";

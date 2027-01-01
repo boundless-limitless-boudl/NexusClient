@@ -74,7 +74,7 @@ jstring ToJavaString(JNIEnv* env, const std::string& value) {
     return env->NewStringUTF(value.c_str());
 }
 
-bool ReadString(JNIEnv* env, jstring value, std::string* output, const char* label) {
+bool ReadString(JNIEnv* env, jstring value, std::string* output, const char* label, std::size_t maximum) {
     if (value == nullptr || output == nullptr) {
         SetState(State::kFailed, std::string(label) + " is missing.");
         return false;
@@ -86,7 +86,7 @@ bool ReadString(JNIEnv* env, jstring value, std::string* output, const char* lab
     }
     output->assign(chars);
     env->ReleaseStringUTFChars(value, chars);
-    if (output->empty() || output->size() > kMaxPathLength) {
+    if (output->empty() || output->size() > maximum) {
         SetState(State::kFailed, std::string(label) + " has an invalid length.");
         return false;
     }
@@ -336,31 +336,54 @@ Java_site_nexusclient_NexusJvmHost_nativeStart(
     std::vector<std::string> gameArguments;
     std::vector<std::string> vmArguments;
 
-    if (!ReadString(env, javaHomeValue, &javaHome, "Java home")
-            || !ReadString(env, jvmPathValue, &jvmPath, "JVM library path")
-            || !ReadString(env, classpathValue, &classpath, "Minecraft classpath")
-            || !ReadString(env, nativePathValue, &nativePath, "native library directory")
-            || !ReadString(env, gameDirectoryValue, &gameDirectory, "game directory")
-            || !ReadString(env, temporaryDirectoryValue, &temporaryDirectory, "temporary directory")
-            || !ReadString(env, mainClassValue, &mainClass, "Minecraft main class")
+    if (!ReadString(env, javaHomeValue, &javaHome, "Java home", kMaxPathLength)
+            || !ReadString(env, jvmPathValue, &jvmPath, "JVM library path", kMaxPathLength)
+            || !ReadString(env, classpathValue, &classpath, "Minecraft classpath", kMaxClasspathLength)
+            || !ReadString(env, nativePathValue, &nativePath, "native library directory", kMaxPathLength)
+            || !ReadString(env, gameDirectoryValue, &gameDirectory, "game directory", kMaxPathLength)
+            || !ReadString(env, temporaryDirectoryValue, &temporaryDirectory, "temporary directory", kMaxPathLength)
+            || !ReadString(env, mainClassValue, &mainClass, "Minecraft main class", 512)
             || !ReadArray(env, gameArgumentsValue, &gameArguments, kMaxGameArguments, "game arguments")
             || !ReadArray(env, vmArgumentsValue, &vmArguments, kMaxVmArguments, "JVM arguments")) {
         return ToJavaString(env, "{\"ok\":false,\"state\":\"failed\",\"message\":\"Invalid JVM launch input.\"}");
     }
 
-    if (classpath.size() > kMaxClasspathLength
-            || jvmPath.size() > kMaxPathLength
-            || jvmPath.rfind("/libjvm.so") != jvmPath.size() - std::string("/libjvm.so").size()
-            || !IsDirectory(javaHome) || !IsRegularFile(jvmPath)
+    constexpr char kJvmSuffix[] = "/libjvm.so";
+    const std::string jvmSuffix(kJvmSuffix);
+    const bool hasJvmSuffix = jvmPath.size() >= jvmSuffix.size()
+            && jvmPath.compare(jvmPath.size() - jvmSuffix.size(), jvmSuffix.size(), jvmSuffix) == 0;
+    if (!hasJvmSuffix || !IsDirectory(javaHome) || !IsRegularFile(jvmPath)
             || !IsDirectory(nativePath) || !IsDirectory(gameDirectory)
             || !IsDirectory(temporaryDirectory) || !IsValidMainClass(mainClass)) {
         return ToJavaString(env, "{\"ok\":false,\"state\":\"failed\",\"message\":\"JVM paths or main class failed validation.\"}");
     }
 
-    for (const std::string& option : vmArguments) {
+    // JNI_CreateJavaVM does not parse the Java launcher -cp/-classpath
+    // switches. The classpath is passed separately as java.class.path.
+    std::vector<std::string> normalizedVmArguments;
+    normalizedVmArguments.reserve(vmArguments.size());
+    for (std::size_t index = 0; index < vmArguments.size(); ++index) {
+        const std::string& option = vmArguments[index];
+        if (option == "-cp" || option == "-classpath") {
+            if (index + 1 >= vmArguments.size() || vmArguments[index + 1].empty()) {
+                return ToJavaString(env, "{\"ok\":false,\"state\":\"failed\",\"message\":\"The launch specification contains an incomplete classpath option.\"}");
+            }
+            ++index;
+            continue;
+        }
+        if (option.rfind("-Djava.class.path=", 0) == 0
+                || option.rfind("-Djava.home=", 0) == 0
+                || option.rfind("-Djava.library.path=", 0) == 0
+                || option.rfind("-Djava.io.tmpdir=", 0) == 0
+                || option.rfind("-Duser.dir=", 0) == 0
+                || option.rfind("-Duser.home=", 0) == 0
+                || option.rfind("-Dorg.lwjgl.librarypath=", 0) == 0) {
+            continue;
+        }
         if (!IsSafeVmOption(option)) {
             return ToJavaString(env, "{\"ok\":false,\"state\":\"failed\",\"message\":\"A JVM option is invalid or attempts to override a protected runtime setting.\"}");
         }
+        normalizedVmArguments.push_back(option);
     }
 
     {
@@ -378,7 +401,7 @@ Java_site_nexusclient_NexusJvmHost_nativeStart(
                 std::move(javaHome), std::move(jvmPath), std::move(classpath),
                 std::move(nativePath), std::move(gameDirectory),
                 std::move(temporaryDirectory), std::move(mainClass),
-                std::move(gameArguments), std::move(vmArguments));
+                std::move(gameArguments), std::move(normalizedVmArguments));
         worker.detach();
     } catch (const std::exception& error) {
         SetState(State::kFailed, std::string("Could not create the JVM worker thread: ") + error.what());

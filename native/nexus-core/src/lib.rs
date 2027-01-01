@@ -110,6 +110,8 @@ pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeBuildVanilla
     natives_dir: JString,
     classpath: JString,
     library_dir: JString,
+    host_os: JString,
+    host_arch: JString,
     player_name: JString,
     player_uuid: JString,
     access_token: JString,
@@ -131,6 +133,10 @@ pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeBuildVanilla
             .map_err(|error| format!("Could not read classpath: {error}"))?.into();
         let library_dir: String = env.get_string(&library_dir)
             .map_err(|error| format!("Could not read library directory: {error}"))?.into();
+        let host_os: String = env.get_string(&host_os)
+            .map_err(|error| format!("Could not read host OS: {error}"))?.into();
+        let host_arch: String = env.get_string(&host_arch)
+            .map_err(|error| format!("Could not read host architecture: {error}"))?.into();
         let player_name: String = env.get_string(&player_name)
             .map_err(|error| format!("Could not read player name: {error}"))?.into();
         let player_uuid: String = env.get_string(&player_uuid)
@@ -144,6 +150,8 @@ pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeBuildVanilla
             natives_dir: &natives_dir,
             classpath: &classpath,
             library_dir: &library_dir,
+            host_os: &host_os,
+            host_arch: &host_arch,
         };
         let player = launch::Player {
             name: &player_name,

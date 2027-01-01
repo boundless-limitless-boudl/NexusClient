@@ -3,6 +3,7 @@ package site.nexusclient;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.os.Build;
+import org.json.JSONObject;
 
 /** JNI entry point for NexusClient's independently developed Rust backend. */
 public final class NexusRustBackend {
@@ -120,16 +121,27 @@ public final class NexusRustBackend {
             String playerName,
             String playerUuid,
             String accessToken) {
-        if (!AVAILABLE) return "{\\"ok\\":false,\\"error\\":\\"Nexus Rust backend is unavailable.\\"}";
+        if (!AVAILABLE) {
+            return errorJson("Nexus Rust backend is unavailable.");
+        }
         try {
             return nativeBuildVanillaLaunchSpec(
                     metadataJson, planJson, gameDir, assetsDir, assetIndex,
                     nativesDir, classpath, libraryDir, playerName, playerUuid, accessToken);
         } catch (RuntimeException error) {
-            String message = error.getMessage() == null
-                    ? "Vanilla launch planning failed."
-                    : error.getMessage().replace("\\\\", "\\\\\\\\").replace("\\\"", "\\\\\\\"");
-            return "{\\"ok\\":false,\\"error\\":\\"" + message + "\\"}";
+            return errorJson(error.getMessage() == null
+                    ? "Vanilla launch planning failed." : error.getMessage());
+        }
+    }
+
+    private static String errorJson(String message) {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("ok", false);
+            result.put("error", message);
+            return result.toString();
+        } catch (org.json.JSONException ignored) {
+            return "{\\"ok\\":false,\\"error\\":\\"Launch planning failed.\\"}";
         }
     }
 

@@ -213,6 +213,9 @@
     if (!objects || typeof objects !== "object" || Array.isArray(objects)) {
       throw new Error("The verified asset index has no valid objects map.");
     }
+    if (assetIndex.virtual === true || assetIndex.map_to_resources === true) {
+      throw new Error("This legacy asset index requires virtual resource mapping, which is not implemented yet.");
+    }
 
     const assetEntries = Object.entries(objects);
     if (assetEntries.length > 50000) {
@@ -225,11 +228,16 @@
       const hash = entry && entry.hash;
       const size = entry && entry.size;
       if (!/^[0-9a-f]{40}$/i.test(hash || "")
-          || !Number.isSafeInteger(size) || size <= 0 || size > 512 * 1024 * 1024) {
+          || !Number.isSafeInteger(size) || size < 0 || size > 512 * 1024 * 1024) {
         throw new Error("The asset index contains an invalid object entry: " + logicalName);
       }
       const normalizedHash = hash.toLowerCase();
-      if (uniqueAssets.has(normalizedHash)) return;
+      if (uniqueAssets.has(normalizedHash)) {
+        if (uniqueAssets.get(normalizedHash) !== size) {
+          throw new Error("The asset index assigns conflicting sizes to one SHA-1 object.");
+        }
+        return;
+      }
       totalAssetBytes += size;
       if (!Number.isSafeInteger(totalAssetBytes) || totalAssetBytes > 4 * 1024 * 1024 * 1024) {
         throw new Error("The total asset download size exceeds the safety limit.");

@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
@@ -252,14 +253,50 @@ public final class NexusBridge {
     }
 
     private File findJvmLibrary(File root) {
-        if (root == null || !root.exists()) return null;
-        File[] children = root.listFiles();
-        if (children == null) return null;
-        for (File child : children) {
-            if (child.isFile() && "libjvm.so".equals(child.getName())) return child;
-            if (child.isDirectory()) {
-                File found = findJvmLibrary(child);
-                if (found != null) return found;
+        if (root == null || !root.isDirectory()) return null;
+        final String canonicalRoot;
+        try {
+            canonicalRoot = root.getCanonicalPath();
+        } catch (java.io.IOException error) {
+            return null;
+        }
+
+        String rootPrefix = canonicalRoot + File.separator;
+        ArrayDeque<File> pending = new ArrayDeque<>();
+        Set<String> visited = new HashSet<>();
+        pending.add(root);
+        int visitedDirectories = 0;
+
+        // Canonical-path tracking prevents recursive symbolic-link loops.
+        // The cap also bounds work if a malformed runtime has a huge tree.
+        while (!pending.isEmpty() && visitedDirectories < MAX_RUNTIME_ENTRIES) {
+            File directory = pending.removeLast();
+            final String canonicalDirectory;
+            try {
+                canonicalDirectory = directory.getCanonicalPath();
+            } catch (java.io.IOException ignored) {
+                continue;
+            }
+            if (!canonicalDirectory.equals(canonicalRoot)
+                    && !canonicalDirectory.startsWith(rootPrefix)) {
+                continue;
+            }
+            if (!visited.add(canonicalDirectory)) continue;
+            visitedDirectories++;
+
+            File[] children = directory.listFiles();
+            if (children == null) continue;
+            for (File child : children) {
+                if (child.isFile() && "libjvm.so".equals(child.getName())) {
+                    try {
+                        String canonicalFile = child.getCanonicalPath();
+                        if (canonicalFile.startsWith(rootPrefix)) return child;
+                    } catch (java.io.IOException ignored) {
+                        // Skip unreadable entries and continue searching.
+                    }
+                } else if (child.isDirectory()) {
+                    pending.add(child);
+                }
             }
         }
         return null;
@@ -435,13 +472,24 @@ public final class NexusBridge {
                 }
                 if (entry.isSymbolicLink()) {
                     String link = entry.getLinkName();
+                    if (link == null || link.isEmpty() || new File(link).isAbsolute()
+                            || link.indexOf((char) 92) >= 0 || link.indexOf((char) 0) >= 0) {
+                        throw new SecurityException("Invalid runtime symbolic link target.");
+                    }
                     File linkTarget = new File(parent, link).getCanonicalFile();
-                    if (!linkTarget.getPath().startsWith(rootPath)) throw new SecurityException("Unsafe runtime symbolic link.");
+                    if (!linkTarget.getPath().startsWith(rootPath)
+                            || linkTarget.equals(target)) {
+                        throw new SecurityException("Unsafe runtime symbolic link.");
+                    }
                     android.system.Os.symlink(link, target.getAbsolutePath());
                     continue;
                 }
                 if (entry.isLink()) {
                     String link = entry.getLinkName();
+                    if (link == null || link.isEmpty() || new File(link).isAbsolute()
+                            || link.indexOf((char) 92) >= 0 || link.indexOf((char) 0) >= 0) {
+                        throw new SecurityException("Invalid runtime hard link target.");
+                    }
                     File linkTarget = new File(destination, link).getCanonicalFile();
                     if (!linkTarget.getPath().startsWith(rootPath) || !linkTarget.isFile()) {
                         throw new SecurityException("Unsafe or unresolved runtime hard link.");
@@ -455,9 +503,19 @@ public final class NexusBridge {
                     throw new IllegalStateException("Runtime archive exceeded the extraction size limit.");
                 }
                 expanded += entrySize;
+                long written = 0L;
                 try (FileOutputStream output = new FileOutputStream(target, false)) {
                     int read;
-                    while ((read = tar.read(buffer)) != -1) output.write(buffer, 0, read);
+                    while ((read = tar.read(buffer)) != -1) {
+                        written += read;
+                        if (written > entrySize) {
+                            throw new IllegalStateException("Runtime archive entry exceeded its declared size.");
+                        }
+                        output.write(buffer, 0, read);
+                    }
+                    if (written != entrySize) {
+                        throw new IllegalStateException("Runtime archive entry was shorter than its declared size.");
+                    }
                     output.getFD().sync();
                 }
                 if ((entry.getMode() & 0111) != 0) target.setExecutable(true, false);

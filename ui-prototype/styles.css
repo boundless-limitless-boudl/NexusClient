@@ -330,5 +330,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(255,255,255,
 .custom-background-video { position:fixed; z-index:0; inset:0; width:100%; height:100%; object-fit:cover; opacity:.34; pointer-events:none; }
 @media(max-width:760px) { .settings-layout { grid-template-columns:1fr; }.settings-nav { display:grid; grid-template-columns:1fr 1fr; }.settings-tab { min-height:59px; gap:7px; padding:8px; }.settings-tab-icon { width:29px; height:29px; flex-basis:29px; }.settings-tab strong { font-size:10px; }.settings-tab small { font-size:9px; }.settings-tab b { display:none; }.settings-content { min-height:350px; padding:16px; }.settings-heading { margin-top:10px; }.settings-footer { align-items:flex-start; }.setting-row { gap:10px; }.settings-select { min-width:120px; max-width:145px; } }
 
-body[data-nexus-theme="midnight"] { background:radial-gradient(ellipse at 60% 48%, #202c43 0, #101722 42%, #070b12 82%); }
-body[data-nexus-theme="light"] { --text:#f4f5f8; --muted:#c9ccd4; --subtle:#a7aab2; background:radial-gradient(ellipse at 60% 48%, #555b69 0, #343944 42%, #1b1e25 82%); }
+body[data-underskye-theme="midnight"] { background:radial-gradient(ellipse at 60% 48%, #202c43 0, #101722 42%, #070b12 82%); }
+body[data-underskye-theme="light"] { --text:#f4f5f8; --muted:#c9ccd4; --subtle:#a7aab2; background:radial-gradient(ellipse at 60% 48%, #555b69 0, #343944 42%, #1b1e25 82%); }

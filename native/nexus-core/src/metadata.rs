@@ -241,10 +241,16 @@ fn infer_legacy_java_requirement(version_id: &str) -> Option<u32> {
         return None;
     }
     let minor_text = parts.next()?;
-    let minor_digits: String = minor_text.chars().take_while(char::is_ascii_digit).collect();
+    let minor_digits: String = minor_text
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
     let minor = minor_digits.parse::<u32>().ok()?;
     let patch_text = parts.next().unwrap_or("0");
-    let patch_digits: String = patch_text.chars().take_while(char::is_ascii_digit).collect();
+    let patch_digits: String = patch_text
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
     let patch = if patch_digits.is_empty() {
         0
     } else {
@@ -380,10 +386,7 @@ fn library_is_allowed(library: &Value, host: &HostPlatform) -> Result<bool, Stri
     Ok(allowed)
 }
 
-fn rule_conditions_match(
-    rule: &Map<String, Value>,
-    host: &HostPlatform,
-) -> Result<bool, String> {
+fn rule_conditions_match(rule: &Map<String, Value>, host: &HostPlatform) -> Result<bool, String> {
     if let Some(features) = rule.get("features") {
         let features = features
             .as_object()
@@ -391,7 +394,10 @@ fn rule_conditions_match(
         // No launcher feature flags are supplied yet. Failing explicitly is
         // safer than silently omitting a dependency selected by such a rule.
         if !features.is_empty() {
-            return Err("Feature-dependent library rules are not supported by this installer yet.".to_owned());
+            return Err(
+                "Feature-dependent library rules are not supported by this installer yet."
+                    .to_owned(),
+            );
         }
     }
 
@@ -427,7 +433,10 @@ fn rule_conditions_match(
             }
         }
         if os.contains_key("version") {
-            return Err("OS-version-dependent library rules require a tested Android OS mapping.".to_owned());
+            return Err(
+                "OS-version-dependent library rules require a tested Android OS mapping."
+                    .to_owned(),
+            );
         }
     }
 
@@ -503,7 +512,7 @@ mod tests {
     use super::{
         parse_legacy_arguments, resolve_vanilla_metadata, select_supported_java, HostPlatform,
     };
-    use serde_json::Value;
+    use serde_json::{json, Value};
 
     fn host() -> HostPlatform {
         HostPlatform {

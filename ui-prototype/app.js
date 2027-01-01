@@ -182,7 +182,7 @@
   ["ignore-notch","fps-counter","background-audio","background-motion","console-logs","confirm-delete","check-updates"].forEach((id) => bindPreference(id, id));
   ["game-resolution","launcher-theme","java-runtime","launcher-language","jvm-arguments"].forEach((id) => bindPreference(id, id));
   function applyTheme(theme) {
-    document.body.dataset.nexusTheme = theme;
+    document.body.dataset.underskyeTheme = theme;
   }
   const themeSelect = document.getElementById("launcher-theme");
   try { const savedTheme = localStorage.getItem("underskye.settings.launcher-theme"); if (savedTheme) themeSelect.value = savedTheme; } catch (_) {}

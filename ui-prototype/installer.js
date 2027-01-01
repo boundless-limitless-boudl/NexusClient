@@ -51,12 +51,12 @@
       const id = nextRequestId();
       state.pending.set(id, { resolve, reject, progress: progress || null });
       try {
-        if (window.UnderskyeBridge && typeof window.UnderskyeBridge.fetchText === "function" && !progress) {
-          window.UnderskyeBridge.fetchText(url, id);
+        if (window.NexusBridge && typeof window.NexusBridge.fetchText === "function" && !progress) {
+          window.NexusBridge.fetchText(url, id);
           return;
         }
-        if (window.UnderskyeBridge && typeof window.UnderskyeBridge.fetchText === "function" && progress) {
-          window.UnderskyeBridge.fetchText(url, id);
+        if (window.NexusBridge && typeof window.NexusBridge.fetchText === "function" && progress) {
+          window.NexusBridge.fetchText(url, id);
           return;
         }
         fetch(url, { method: "GET", headers: { "Accept": "application/json, application/xml, */*" } })
@@ -75,14 +75,14 @@
   }
 
   function nativeRequest(method, args) {
-    if (!window.UnderskyeBridge || typeof window.UnderskyeBridge[method] !== "function") {
+    if (!window.NexusBridge || typeof window.NexusBridge[method] !== "function") {
       return Promise.reject(new Error("This native Underskye Launcher feature is not available in the current build."));
     }
     return new Promise((resolve, reject) => {
       const id = nextRequestId();
       state.pending.set(id, { resolve, reject, progress: null });
       try {
-        window.UnderskyeBridge[method](...args, id);
+        window.NexusBridge[method](...args, id);
       } catch (error) {
         state.pending.delete(id);
         reject(error);
@@ -91,14 +91,14 @@
   }
 
   function downloadFile(url, path, sha1, progress) {
-    if (!window.UnderskyeBridge || typeof window.UnderskyeBridge.downloadFile !== "function") {
+    if (!window.NexusBridge || typeof window.NexusBridge.downloadFile !== "function") {
       return Promise.reject(new Error("File downloads are available in the Android app build."));
     }
     return new Promise((resolve, reject) => {
       const id = nextRequestId();
       state.pending.set(id, { resolve, reject, progress: progress || null });
       try {
-        window.UnderskyeBridge.downloadFile(url, path, sha1, id);
+        window.NexusBridge.downloadFile(url, path, sha1, id);
       } catch (error) {
         state.pending.delete(id);
         reject(error);

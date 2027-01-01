@@ -28,7 +28,7 @@ public final class NexusJvmHost {
 
     public static String status() {
         if (!AVAILABLE) {
-            return "{\"state\":\"unavailable\",\"message\":\"Nexus JVM host native library is not packaged.\"}";
+            return "{\"state\":\"unavailable\",\"message\":\"Underskye JVM host native library is not packaged.\"}";
         }
         try {
             return nativeStatus();
@@ -62,7 +62,7 @@ public final class NexusJvmHost {
             String[] gameArguments,
             String[] vmArguments) {
         if (!AVAILABLE) {
-            return "{\"ok\":false,\"state\":\"unavailable\",\"message\":\"Nexus JVM host is not available in this build.\"}";
+            return "{\"ok\":false,\"state\":\"unavailable\",\"message\":\"Underskye JVM host is not available in this build.\"}";
         }
         if (gameArguments == null || vmArguments == null) {
             return "{\"ok\":false,\"state\":\"rejected\",\"message\":\"Launch arguments are missing.\"}";

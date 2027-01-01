@@ -624,13 +624,13 @@ public final class NexusBridge {
         for (int redirects = 0; redirects <= 5; redirects++) {
             if (!"https".equalsIgnoreCase(current.getProtocol())
                     || !ALLOWED_HOSTS.contains(current.getHost().toLowerCase(Locale.ROOT))) {
-                throw new SecurityException("This download host is not approved by NexusClient.");
+                throw new SecurityException("This download host is not approved by Underskye Launcher.");
             }
             HttpsURLConnection connection = (HttpsURLConnection) current.openConnection();
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
             connection.setReadTimeout(READ_TIMEOUT_MS);
             connection.setRequestMethod("GET");
-            connection.setRequestProperty("User-Agent", "NexusClient/1.0");
+            connection.setRequestProperty("User-Agent", "Underskye Launcher/1.0");
             connection.setRequestProperty("Accept", "application/json, application/xml, application/octet-stream, */*");
             connection.setRequestProperty("Accept-Encoding", "identity");
             connection.setInstanceFollowRedirects(false);
@@ -666,13 +666,13 @@ public final class NexusBridge {
         }
         File root = new File(context.getFilesDir(), "nexusclient");
         if (!root.exists() && !root.mkdirs()) {
-            throw new IllegalStateException("Could not create NexusClient storage.");
+            throw new IllegalStateException("Could not create Underskye Launcher storage.");
         }
         File canonicalRoot = root.getCanonicalFile();
         File destination = new File(canonicalRoot, relativePath).getCanonicalFile();
         String rootPrefix = canonicalRoot.getPath() + File.separator;
         if (!destination.getPath().startsWith(rootPrefix)) {
-            throw new SecurityException("The destination is outside NexusClient storage.");
+            throw new SecurityException("The destination is outside Underskye Launcher storage.");
         }
         return destination;
     }

@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
 }
@@ -20,7 +22,7 @@ if (hasReleaseSigning) {
     val keystoreFile = releaseKeystoreFile.get().asFile
     keystoreFile.parentFile.mkdirs()
     if (!keystoreFile.exists()) {
-        keystoreFile.writeBytes(java.util.Base64.getDecoder().decode(releaseKeystoreBase64!!))
+        keystoreFile.writeBytes(Base64.getMimeDecoder().decode(releaseKeystoreBase64!!))
     }
 }
 
@@ -40,9 +42,9 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = releaseKeystoreFile.get().asFile
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+                storePassword = releaseStorePassword!!
+                keyAlias = releaseKeyAlias!!
+                keyPassword = releaseKeyPassword!!
             }
         }
     }

@@ -168,7 +168,7 @@ bool IsSafeVmOption(const std::string& option) {
         const std::string value(prefix);
         if (option == value || option.rfind(value, 0) == 0) return false;
     }
-    return option.find('\\0') == std::string::npos;
+    return option.find('\0') == std::string::npos;
 }
 
 void DescribeAndClearException(JNIEnv* env, const char* context) {

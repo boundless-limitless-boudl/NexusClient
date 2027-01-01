@@ -1,11 +1,11 @@
-# NexusClient
+# Underskye Launcher
 
-NexusClient is an independent Android launcher project. It is not a fork or rebrand of another launcher.
+Underskye Launcher is an independent Android launcher project. It is not a fork or rebrand of another launcher.
 
 ## Architecture
 
 - **Android application:** Nexus Glass interface, settings, downloads, runtime installation, and Android lifecycle.
-- **Nexus Rust backend:** An independently developed JNI library for strict Mojang metadata resolution, verified install planning, launch-argument construction, and conservative memory-aware JVM recommendations.
+- **Underskye Rust backend:** An independently developed JNI library for strict Mojang metadata resolution, verified install planning, launch-argument construction, and conservative memory-aware JVM recommendations.
 - **Minecraft execution:** Minecraft Java Edition itself remains Java. Rust owns metadata resolution and launch planning. An Android NDK guest-JVM host now provides a separate, one-shot `JNI_CreateJavaVM` integration layer, but it is not yet connected to the PLAY action or validated on physical devices.
 - **Graphics:** The Android LWJGL/GLFW compatibility layer, native-window/surface lifecycle, input bridge, audio path, and Minecraft-compatible OpenGL rendering path are not implemented yet. The JVM host alone cannot display or play Minecraft. Renderer selection must account for GPU/API capabilities and driver behavior.
 - **Accounts:** Offline, Ely.by, and Microsoft authentication remain planned integrations.
@@ -41,7 +41,7 @@ The Android CI workflow validates the UI, tests the Rust backend, cross-compiles
 
 ## Licensing and trademarks
 
-A project license has not yet been selected. Until one is added, all rights are reserved by default. Minecraft is a trademark of Mojang AB. NexusClient is an independent community project and is not affiliated with or endorsed by Mojang or Microsoft.
+A project license has not yet been selected. Until one is added, all rights are reserved by default. Minecraft is a trademark of Mojang AB. Underskye Launcher is an independent community project and is not affiliated with or endorsed by Mojang or Microsoft.
 
 ## Android release signing
 
@@ -54,6 +54,6 @@ Debug builds continue to use Android's debug signing configuration. Release buil
 
 Add these as GitHub Actions repository secrets under **Settings → Secrets and variables → Actions**. Never commit the keystore, passwords, or encoded keystore data to the repository, and never paste them into chat or issue comments.
 
-To build a signed release, run **Actions → Build signed NexusClient release APK → Run workflow** after all four secrets have been configured. The workflow verifies the APK signature and checks that all four Rust ABI libraries are packaged before uploading the release artifact. If a secret is missing, the workflow stops before building.
+To build a signed release, run **Actions → Build signed Underskye Launcher release APK → Run workflow** after all four secrets have been configured. The workflow verifies the APK signature and checks that all four Rust ABI libraries are packaged before uploading the release artifact. If a secret is missing, the workflow stops before building.
 
 Keep a secure offline backup of the keystore and its passwords. Android app updates must be signed with the same signing identity; losing the keystore can prevent updates from installing over an existing release.

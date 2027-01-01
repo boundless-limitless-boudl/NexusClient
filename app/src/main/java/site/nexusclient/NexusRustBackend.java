@@ -118,6 +118,8 @@ public final class NexusRustBackend {
             String nativesDir,
             String classpath,
             String libraryDir,
+            String hostOs,
+            String hostArch,
             String playerName,
             String playerUuid,
             String accessToken) {
@@ -125,9 +127,14 @@ public final class NexusRustBackend {
             return errorJson("Nexus Rust backend is unavailable.");
         }
         try {
+            String hostArch = minecraftArch();
+            if (hostArch == null) {
+                return errorJson("Unsupported Android ABI for Minecraft launch.");
+            }
             return nativeBuildVanillaLaunchSpec(
                     metadataJson, planJson, gameDir, assetsDir, assetIndex,
-                    nativesDir, classpath, libraryDir, playerName, playerUuid, accessToken);
+                    nativesDir, classpath, libraryDir, "linux", hostArch,
+                    playerName, playerUuid, accessToken);
         } catch (RuntimeException error) {
             return errorJson(error.getMessage() == null
                     ? "Vanilla launch planning failed." : error.getMessage());
@@ -154,9 +161,23 @@ public final class NexusRustBackend {
             String nativesDir,
             String classpath,
             String libraryDir,
+            String hostOs,
+            String hostArch,
             String playerName,
             String playerUuid,
             String accessToken);
+
+    private static String minecraftArch() {
+        String abi = Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0
+                ? Build.SUPPORTED_ABIS[0] : "";
+        switch (abi) {
+            case "arm64-v8a": return "aarch64";
+            case "armeabi-v7a": return "arm";
+            case "x86": return "x86";
+            case "x86_64": return "x86_64";
+            default: return null;
+        }
+    }
 
     private static native String nativeBackendInfo();
 

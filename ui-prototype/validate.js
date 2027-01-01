@@ -5,7 +5,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(root, "app.js"), "utf8");
 const installerJs = fs.readFileSync(path.join(root, "installer.js"), "utf8");
 const runtimeJs = fs.readFileSync(path.join(root, "runtime.js"), "utf8");
-const nativeBridge = fs.readFileSync(path.resolve(root, "../app/src/main/java/site/underskye/UnderskyeBridge.java"), "utf8");
+const nativeBridge = fs.readFileSync(path.resolve(root, "../app/src/main/java/site/nexusclient/UnderskyeBridge.java"), "utf8");
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) throw new Error("Duplicate HTML ids: " + [...new Set(duplicates)].join(", "));

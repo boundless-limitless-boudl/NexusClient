@@ -116,7 +116,9 @@ mod tests {
             assert!(args.iter().any(|arg| arg == "-Djava.awt.headless=true"));
             assert!(!args.iter().any(|arg| arg.contains("UseG1GC")));
             assert!(!args.iter().any(|arg| arg.contains("MaxGCPauseMillis")));
-            assert!(!args.iter().any(|arg| arg.contains("ParallelRefProcEnabled")));
+            assert!(!args
+                .iter()
+                .any(|arg| arg.contains("ParallelRefProcEnabled")));
             assert!(!args.iter().any(|arg| arg.contains("AlwaysPreTouch")));
         }
         assert!(build_jvm_args(26, 8192, 4096, false).is_err());

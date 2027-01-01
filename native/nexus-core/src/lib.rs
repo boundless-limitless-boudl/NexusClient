@@ -1,42 +1,118 @@
+#![deny(warnings)]
+
 use jni::objects::JClass;
-use jni::sys::jstring;
+use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 
-/// JNI health check. This confirms the Android app is loading the native
-/// Nexus Rust library, not a third-party launcher engine.
+pub mod performance;
+
+/// JNI health check. This reports the real implementation stage; it does not
+/// claim that the Minecraft launch pipeline is already available.
 #[no_mangle]
 pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeBackendInfo(
-    mut env: JNIEnv,
+    env: JNIEnv,
     _class: JClass,
 ) -> jstring {
-    let info = "Nexus Rust Backend 0.1.0 | Android JNI bridge active | game launch pipeline: not yet implemented";
-    env.new_string(info)
-        .expect("JNI string allocation failed")
-        .into_raw()
+    let info = "Nexus Rust Backend 0.2.0 | JNI active | adaptive JVM profile available | Minecraft launch pipeline pending";
+    match env.new_string(info) {
+        Ok(value) => value.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
 }
 
-/// Maps Minecraft's Java requirement to the launcher runtime family.
-pub fn required_java(major: u32) -> u32 {
+/// Returns conservative JVM arguments using current system memory headroom.
+/// The Java layer passes Android's total and available memory; the result is
+/// a recommendation and is not applied until the real game-launch path uses it.
+#[no_mangle]
+pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeBuildJvmArgs(
+    env: JNIEnv,
+    _class: JClass,
+    total_ram_mb: jint,
+    available_ram_mb: jint,
+    low_ram_device: jboolean,
+    java_major: jint,
+) -> jstring {
+    let result = if total_ram_mb <= 0 || available_ram_mb <= 0 || java_major <= 0 {
+        Err("Invalid Android memory or Java version information.")
+    } else {
+        performance::build_jvm_args(
+            java_major as u32,
+            total_ram_mb as u32,
+            available_ram_mb as u32,
+            low_ram_device != 0,
+        )
+        .map(|args| args.join("\n"))
+    };
+
+    let response = match result {
+        Ok(args) => args,
+        Err(message) => format!("ERROR: {message}"),
+    };
+    match env.new_string(response) {
+        Ok(value) => value.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+/// Maps a Minecraft Java requirement to a supported runtime family.
+/// Unknown future majors are rejected instead of silently choosing Java 25.
+pub fn required_java(major: u32) -> Option<u32> {
     match major {
-        0..=16 => 8,
-        17..=20 => 17,
-        21..=24 => 21,
-        _ => 25,
+        1..=16 => Some(8),
+        17..=20 => Some(17),
+        21..=24 => Some(21),
+        25 => Some(25),
+        _ => None,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::required_java;
+    use crate::performance::{build_jvm_args, recommend_heap_mb};
 
     #[test]
-    fn java_runtime_mapping_is_stable() {
-        assert_eq!(required_java(8), 8);
-        assert_eq!(required_java(16), 8);
-        assert_eq!(required_java(17), 17);
-        assert_eq!(required_java(20), 17);
-        assert_eq!(required_java(21), 21);
-        assert_eq!(required_java(24), 21);
-        assert_eq!(required_java(25), 25);
+    fn java_runtime_mapping_rejects_unknown_majors() {
+        assert_eq!(required_java(8), Some(8));
+        assert_eq!(required_java(16), Some(8));
+        assert_eq!(required_java(17), Some(17));
+        assert_eq!(required_java(20), Some(17));
+        assert_eq!(required_java(21), Some(21));
+        assert_eq!(required_java(24), Some(21));
+        assert_eq!(required_java(25), Some(25));
+        assert_eq!(required_java(0), None);
+        assert_eq!(required_java(26), None);
+    }
+
+    #[test]
+    fn heap_budget_stays_inside_memory_headroom() {
+        let heap = recommend_heap_mb(8192, 4096, false).unwrap();
+        assert!(heap <= 4096 * 55 / 100);
+        assert!(heap <= 8192 * 35 / 100);
+        assert!(heap <= 3072);
+        assert_eq!(heap % 128, 0);
+    }
+
+    #[test]
+    fn low_ram_profile_has_a_smaller_cap() {
+        let normal = recommend_heap_mb(4096, 2048, false).unwrap();
+        let low_ram = recommend_heap_mb(4096, 2048, true).unwrap();
+        assert!(low_ram <= 1024);
+        assert!(low_ram <= normal);
+    }
+
+    #[test]
+    fn insufficient_memory_is_not_hidden_by_a_fake_minimum() {
+        assert_eq!(recommend_heap_mb(2048, 512, false), None);
+        assert_eq!(recommend_heap_mb(0, 2048, false), None);
+    }
+
+    #[test]
+    fn jvm_arguments_use_only_conservative_cross_version_flags() {
+        let args = build_jvm_args(21, 8192, 4096, false).unwrap();
+        assert!(args.iter().any(|arg| arg.starts_with("-Xmx")));
+        assert!(args.iter().any(|arg| arg == "-XX:+UseG1GC"));
+        assert!(!args.iter().any(|arg| arg.contains("AlwaysPreTouch")));
+        assert!(build_jvm_args(26, 8192, 4096, false).is_err());
     }
 }

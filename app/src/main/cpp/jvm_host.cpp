@@ -3,7 +3,6 @@
 #include <dlfcn.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cctype>
 #include <cstdint>
 #include <mutex>
@@ -34,7 +33,6 @@ std::mutex gStateMutex;
 State gState = State::kIdle;
 std::string gMessage = "Guest JVM has not been started.";
 bool gStartAttempted = false;
-JavaVM* gGuestVm = nullptr;
 void* gJvmLibrary = nullptr;
 
 void SetState(State state, std::string message) {
@@ -243,7 +241,6 @@ void RunGuestJvm(
 
     {
         std::lock_guard<std::mutex> lock(gStateMutex);
-        gGuestVm = vm;
         gJvmLibrary = library; // Keep libjvm loaded for the entire guest VM lifetime.
         gState = State::kRunning;
         gMessage = "Guest JVM started. Loading Minecraft main class.";
@@ -397,11 +394,30 @@ Java_site_nexusclient_NexusJvmHost_nativeStart(
     }
 
     try {
-        std::thread worker(RunGuestJvm,
-                std::move(javaHome), std::move(jvmPath), std::move(classpath),
-                std::move(nativePath), std::move(gameDirectory),
-                std::move(temporaryDirectory), std::move(mainClass),
-                std::move(gameArguments), std::move(normalizedVmArguments));
+        std::thread worker(
+                [javaHome = std::move(javaHome),
+                 jvmPath = std::move(jvmPath),
+                 classpath = std::move(classpath),
+                 nativePath = std::move(nativePath),
+                 gameDirectory = std::move(gameDirectory),
+                 temporaryDirectory = std::move(temporaryDirectory),
+                 mainClass = std::move(mainClass),
+                 gameArguments = std::move(gameArguments),
+                 vmArguments = std::move(normalizedVmArguments)]() mutable {
+                    try {
+                        RunGuestJvm(
+                                std::move(javaHome), std::move(jvmPath),
+                                std::move(classpath), std::move(nativePath),
+                                std::move(gameDirectory), std::move(temporaryDirectory),
+                                std::move(mainClass), std::move(gameArguments),
+                                std::move(vmArguments));
+                    } catch (const std::exception& error) {
+                        SetState(State::kFailed,
+                                std::string("Unhandled guest JVM startup error: ") + error.what());
+                    } catch (...) {
+                        SetState(State::kFailed, "Unknown unhandled guest JVM startup error.");
+                    }
+                });
         worker.detach();
     } catch (const std::exception& error) {
         SetState(State::kFailed, std::string("Could not create the JVM worker thread: ") + error.what());

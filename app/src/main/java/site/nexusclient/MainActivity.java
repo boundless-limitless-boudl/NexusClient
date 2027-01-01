@@ -59,6 +59,8 @@ public final class MainActivity extends Activity {
 
         setContentView(webView);
         Log.i(TAG, NexusRustBackend.backendInfo());
+        Log.i(TAG, "Nexus JVM host available: " + NexusJvmHost.isAvailable());
+        Log.i(TAG, "Nexus JVM host status: " + NexusJvmHost.status());
         Log.i(TAG, "Java 21 performance profile (reference only): "
                 + NexusRustBackend.recommendedJvmArgs(this, 21));
         webView.loadUrl("file:///android_asset/ui-prototype/index.html");

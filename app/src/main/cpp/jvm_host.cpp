@@ -388,7 +388,7 @@ Java_site_nexusclient_NexusJvmHost_nativeStart(
     {
         std::lock_guard<std::mutex> lock(gStateMutex);
         if (gStartAttempted) {
-            return ToJavaString(env, "{\"ok\":false,\"state\":\"rejected\",\"message\":\"A guest JVM has already been started in this app process. Restart NexusClient before another session.\"}");
+            return ToJavaString(env, "{\"ok\":false,\"state\":\"rejected\",\"message\":\"A guest JVM has already been started in this app process. Restart Underskye Launcher before another session.\"}");
         }
         gStartAttempted = true;
         gState = State::kStarting;

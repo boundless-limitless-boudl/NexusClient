@@ -5,7 +5,7 @@ import android.content.Context;
 import android.os.Build;
 import org.json.JSONObject;
 
-/** JNI entry point for NexusClient's independently developed Rust backend. */
+/** JNI entry point for Underskye Launcher's independently developed Rust backend. */
 public final class NexusRustBackend {
     private static final boolean AVAILABLE;
 
@@ -27,11 +27,11 @@ public final class NexusRustBackend {
     }
 
     public static String backendInfo() {
-        if (!AVAILABLE) return "Nexus Rust Backend unavailable: native library was not loaded.";
+        if (!AVAILABLE) return "Underskye Rust Backend unavailable: native library was not loaded.";
         try {
             return nativeBackendInfo();
         } catch (RuntimeException error) {
-            return "Nexus Rust Backend JNI call failed: " + error.getMessage();
+            return "Underskye Rust Backend JNI call failed: " + error.getMessage();
         }
     }
 
@@ -40,7 +40,7 @@ public final class NexusRustBackend {
      * These arguments are advisory until the actual JVM launch path consumes them.
      */
     public static String recommendedJvmArgs(Context context, int javaMajor) {
-        if (!AVAILABLE) return "ERROR: Nexus Rust backend is unavailable.";
+        if (!AVAILABLE) return "ERROR: Underskye Rust backend is unavailable.";
         if (context == null) return "ERROR: Android context is unavailable.";
 
         try {
@@ -69,7 +69,7 @@ public final class NexusRustBackend {
      */
     public static String inspectVersionMetadata(String metadataJson) {
         if (!AVAILABLE) {
-            return "{\"ok\":false,\"error\":\"Nexus Rust backend is unavailable.\"}";
+            return "{\"ok\":false,\"error\":\"Underskye Rust backend is unavailable.\"}";
         }
         if (metadataJson == null || metadataJson.length() > 16 * 1024 * 1024) {
             return "{\"ok\":false,\"error\":\"Version metadata is missing or too large.\"}";
@@ -120,7 +120,7 @@ public final class NexusRustBackend {
             String playerUuid,
             String accessToken) {
         if (!AVAILABLE) {
-            return errorJson("Nexus Rust backend is unavailable.");
+            return errorJson("Underskye Rust backend is unavailable.");
         }
         try {
             String hostArch = minecraftArch();

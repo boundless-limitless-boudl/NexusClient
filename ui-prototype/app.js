@@ -155,7 +155,7 @@
         statistics: "Statistics view will be added in the next UI pass.",
         achievements: "Achievements view will be added in the next UI pass.",
         history: "Play history will be connected to real session data later.",
-        about: "NexusClient · Android Minecraft launcher",
+        about: "Underskye Launcher · Android Minecraft launcher",
         settings: "Settings opened.",
         downloads: "Opening Minecraft version browser."
       };
@@ -176,8 +176,8 @@
   function bindPreference(id, key, fallback) {
     const node = document.getElementById(id);
     if (!node) return;
-    try { const saved = localStorage.getItem("nexus.settings." + key); if (saved !== null) { if (node.type === "checkbox") node.checked = saved === "true"; else node.value = saved; } } catch (_) {}
-    node.addEventListener("change", () => { try { localStorage.setItem("nexus.settings." + key, node.type === "checkbox" ? String(node.checked) : node.value); } catch (_) {} });
+    try { const saved = localStorage.getItem("underskye.settings." + key); if (saved !== null) { if (node.type === "checkbox") node.checked = saved === "true"; else node.value = saved; } } catch (_) {}
+    node.addEventListener("change", () => { try { localStorage.setItem("underskye.settings." + key, node.type === "checkbox" ? String(node.checked) : node.value); } catch (_) {} });
   }
   ["ignore-notch","fps-counter","background-audio","background-motion","console-logs","confirm-delete","check-updates"].forEach((id) => bindPreference(id, id));
   ["game-resolution","launcher-theme","java-runtime","launcher-language","jvm-arguments"].forEach((id) => bindPreference(id, id));
@@ -185,7 +185,7 @@
     document.body.dataset.nexusTheme = theme;
   }
   const themeSelect = document.getElementById("launcher-theme");
-  try { const savedTheme = localStorage.getItem("nexus.settings.launcher-theme"); if (savedTheme) themeSelect.value = savedTheme; } catch (_) {}
+  try { const savedTheme = localStorage.getItem("underskye.settings.launcher-theme"); if (savedTheme) themeSelect.value = savedTheme; } catch (_) {}
   applyTheme(themeSelect.value);
   themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
   document.getElementById("background-file").addEventListener("change", (event) => applyBackground(event.target.files[0], false));
@@ -209,7 +209,7 @@
   document.getElementById("background-audio").addEventListener("change", (event) => { const video = document.getElementById("custom-background-video"); if (video) video.muted = !event.target.checked; });
   document.getElementById("background-motion").addEventListener("change", (event) => { const video = document.getElementById("custom-background-video"); if (video) { if (event.target.checked) video.play().catch(() => {}); else video.pause(); } });
   document.getElementById("clear-background").addEventListener("click", () => { if (backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl); backgroundObjectUrl = ""; const video = document.getElementById("custom-background-video"); if (video) video.remove(); document.body.style.backgroundImage = ""; document.getElementById("background-file").value = ""; document.getElementById("background-video").value = ""; document.getElementById("background-name").textContent = "No custom background selected"; showToast("Custom background reset."); });
-  document.getElementById("settings-reset").addEventListener("click", () => { document.querySelectorAll("#settings-page input, #settings-page select, #settings-page textarea").forEach((node) => { if (node.type === "file") node.value = ""; else if (node.type === "checkbox") node.checked = node.id === "confirm-delete" || node.id === "check-updates" || node.id === "background-motion"; else if (node.id === "launcher-theme") node.value = "dark"; else if (node.id === "java-runtime" || node.id === "launcher-language" || node.id === "game-resolution") node.selectedIndex = 0; else node.value = ""; }); try { Object.keys(localStorage).filter((key) => key.startsWith("nexus.settings.")).forEach((key) => localStorage.removeItem(key)); } catch (_) {} applyTheme("dark"); document.getElementById("background-name").textContent = "No custom background selected"; showToast("Settings reset to defaults."); });
+  document.getElementById("settings-reset").addEventListener("click", () => { document.querySelectorAll("#settings-page input, #settings-page select, #settings-page textarea").forEach((node) => { if (node.type === "file") node.value = ""; else if (node.type === "checkbox") node.checked = node.id === "confirm-delete" || node.id === "check-updates" || node.id === "background-motion"; else if (node.id === "launcher-theme") node.value = "dark"; else if (node.id === "java-runtime" || node.id === "launcher-language" || node.id === "game-resolution") node.selectedIndex = 0; else node.value = ""; }); try { Object.keys(localStorage).filter((key) => key.startsWith("underskye.settings.")).forEach((key) => localStorage.removeItem(key)); } catch (_) {} applyTheme("dark"); document.getElementById("background-name").textContent = "No custom background selected"; showToast("Settings reset to defaults."); });
 
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeDropdowns();

@@ -3,36 +3,48 @@ package site.nexusclient;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.util.Log;
 
 public final class MainActivity extends Activity {
+    private static final String TAG = "NexusClient";
+
     private WebView webView;
     private NexusBridge nexusBridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         getWindow().setStatusBarColor(0xFF090A0D);
         getWindow().setNavigationBarColor(0xFF090A0D);
         getWindow().getDecorView().setSystemUiVisibility(0);
+
         webView = new WebView(this);
         webView.setBackgroundColor(0xFF090A0D);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+            public boolean shouldOverrideUrlLoading(
+                    WebView view,
+                    android.webkit.WebResourceRequest request) {
                 String url = request.getUrl().toString();
                 return !url.startsWith("file:///android_asset/");
             }
@@ -42,19 +54,37 @@ public final class MainActivity extends Activity {
                 return !url.startsWith("file:///android_asset/");
             }
         });
-        webView.getSettings().setAllowUniversalAccessFromFileURLs(false);
-        webView.getSettings().setAllowFileAccessFromFileURLs(false);
+
         nexusBridge = new NexusBridge(this, webView);
         webView.addJavascriptInterface(nexusBridge, "NexusBridge");
         webView.setWebChromeClient(new WebChromeClient());
-        setContentView(webView);\n        android.util.Log.i("NexusClient", NexusRustBackend.backendInfo());
+
+        setContentView(webView);
+        Log.i(TAG, NexusRustBackend.backendInfo());
+        Log.i(TAG, "Java 21 performance profile (reference only): "
+                + NexusRustBackend.recommendedJvmArgs(this, 21));
         webView.loadUrl("file:///android_asset/ui-prototype/index.html");
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (webView != null) webView.onPause();
+        super.onPause();
+    }
+
+    @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override
@@ -64,6 +94,8 @@ public final class MainActivity extends Activity {
             nexusBridge = null;
         }
         if (webView != null) {
+            webView.removeJavascriptInterface("NexusBridge");
+            webView.stopLoading();
             webView.destroy();
             webView = null;
         }

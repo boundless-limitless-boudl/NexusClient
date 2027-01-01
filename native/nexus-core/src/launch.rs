@@ -51,12 +51,20 @@ pub fn build_vanilla_launch_spec(
 
     let values = [
         ("auth_player_name", player.name),
+        ("profile_name", player.name),
         ("version_name", version.as_str()),
         ("game_directory", paths.game_dir),
         ("assets_root", paths.assets_dir),
+        ("game_assets", paths.assets_dir),
         ("assets_index_name", paths.asset_index),
         ("auth_uuid", player.uuid),
         ("auth_access_token", player.access_token),
+        ("auth_session", player.access_token),
+        ("auth_xuid", "0"),
+        ("clientid", "00000000-0000-0000-0000-000000000000"),
+        ("user_properties", "{}"),
+        ("resolution_width", "854"),
+        ("resolution_height", "480"),
         ("user_type", "legacy"),
         ("version_type", metadata.get("type").and_then(Value::as_str).unwrap_or("release")),
         ("natives_directory", paths.natives_dir),
@@ -66,12 +74,16 @@ pub fn build_vanilla_launch_spec(
         ("launcher_name", "NexusClient"),
         ("launcher_version", "0.1.0"),
     ];
-    let replace = |input: &str| -> String {
+    let replace = |input: &str| -> Result<String, String> {
         let mut output = input.to_owned();
         for (key, value) in values {
             output = output.replace(&format!("${{{key}}}"), value);
         }
-        output
+        if let Some(placeholder) = output.split("${").nth(1) {
+            let name = placeholder.split('}').next().unwrap_or("unknown");
+            return Err(format!("Unsupported Minecraft launch placeholder: ${{{name}}}"));
+        }
+        Ok(output)
     };
 
     let mut jvm_args = Vec::new();
@@ -79,7 +91,9 @@ pub fn build_vanilla_launch_spec(
         if let Some(items) = arguments.get("jvm").and_then(Value::as_array) {
             for item in items {
                 if let Some(value) = argument_value(item, paths.host_os, paths.host_arch)? {
-                    jvm_args.extend(value.into_iter().map(|arg| replace(&arg)));
+                    for argument in value {
+                        jvm_args.push(replace(&argument)?);
+                    }
                 }
             }
         }
@@ -93,14 +107,16 @@ pub fn build_vanilla_launch_spec(
         if let Some(items) = arguments.get("game").and_then(Value::as_array) {
             for item in items {
                 if let Some(value) = argument_value(item, paths.host_os, paths.host_arch)? {
-                    game_args.extend(value.into_iter().map(|arg| replace(&arg)));
+                    for argument in value {
+                        game_args.push(replace(&argument)?);
+                    }
                 }
             }
         }
     } else if let Some(legacy) = plan.get("legacyGameArguments").and_then(Value::as_array) {
         for value in legacy {
             if let Some(argument) = value.as_str() {
-                game_args.push(replace(argument));
+                game_args.push(replace(argument)?);
             }
         }
     } else {

@@ -4,6 +4,7 @@ use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 
+pub mod launch;
 pub mod metadata;
 pub mod performance;
 
@@ -86,6 +87,73 @@ pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeInspectVersi
     })();
 
     let response = match parse_input {
+        Ok(value) => value,
+        Err(message) => serde_json::json!({"ok": false, "error": message}).to_string(),
+    };
+    match env.new_string(response) {
+        Ok(value) => value.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+/// Resolves Mojang's modern or legacy game arguments into a launch specification.
+/// This prepares arguments only; Android graphics and JVM execution remain separate.
+#[no_mangle]
+pub extern "system" fn Java_site_nexusclient_NexusRustBackend_nativeBuildVanillaLaunchSpec(
+    mut env: JNIEnv,
+    _class: JClass,
+    metadata_json: JString,
+    plan_json: JString,
+    game_dir: JString,
+    assets_dir: JString,
+    asset_index: JString,
+    natives_dir: JString,
+    classpath: JString,
+    library_dir: JString,
+    player_name: JString,
+    player_uuid: JString,
+    access_token: JString,
+) -> jstring {
+    let result = (|| -> Result<String, String> {
+        let metadata: String = env.get_string(&metadata_json)
+            .map_err(|error| format!("Could not read metadata: {error}"))?.into();
+        let plan: String = env.get_string(&plan_json)
+            .map_err(|error| format!("Could not read install plan: {error}"))?.into();
+        let game_dir: String = env.get_string(&game_dir)
+            .map_err(|error| format!("Could not read game directory: {error}"))?.into();
+        let assets_dir: String = env.get_string(&assets_dir)
+            .map_err(|error| format!("Could not read assets directory: {error}"))?.into();
+        let asset_index: String = env.get_string(&asset_index)
+            .map_err(|error| format!("Could not read asset index: {error}"))?.into();
+        let natives_dir: String = env.get_string(&natives_dir)
+            .map_err(|error| format!("Could not read natives directory: {error}"))?.into();
+        let classpath: String = env.get_string(&classpath)
+            .map_err(|error| format!("Could not read classpath: {error}"))?.into();
+        let library_dir: String = env.get_string(&library_dir)
+            .map_err(|error| format!("Could not read library directory: {error}"))?.into();
+        let player_name: String = env.get_string(&player_name)
+            .map_err(|error| format!("Could not read player name: {error}"))?.into();
+        let player_uuid: String = env.get_string(&player_uuid)
+            .map_err(|error| format!("Could not read player UUID: {error}"))?.into();
+        let access_token: String = env.get_string(&access_token)
+            .map_err(|error| format!("Could not read access token: {error}"))?.into();
+        let paths = launch::LaunchPaths {
+            game_dir: &game_dir,
+            assets_dir: &assets_dir,
+            asset_index: &asset_index,
+            natives_dir: &natives_dir,
+            classpath: &classpath,
+            library_dir: &library_dir,
+        };
+        let player = launch::Player {
+            name: &player_name,
+            uuid: &player_uuid,
+            access_token: &access_token,
+        };
+        launch::build_vanilla_launch_spec(&metadata, &plan, &paths, &player)
+            .map(|spec| spec.to_string())
+    })();
+    let response = match result {
         Ok(value) => value,
         Err(message) => serde_json::json!({"ok": false, "error": message}).to_string(),
     };

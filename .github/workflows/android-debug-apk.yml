@@ -81,7 +81,8 @@ jobs:
           retention-days: 14
       - name: Run guest JVM smoke test on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        continue-on-error: true
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           arch: x86_64
